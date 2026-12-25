@@ -1008,6 +1008,7 @@ Below that is where you configure your connection.
     <string name="disable_battery_optimizations_failed">Could not open battery optimization settings. Disable battery optimization manually in system settings.</string>
     <string name="disable_battery_optimizations_already_done">App is already exempt from battery optimizations.</string>
     <string name="no_browser_available">No web browser is available. A browser is required to open this link.</string>
+    <string name="spice_tls_insecure">Do not verify the server certificate (insecure)</string>
     <string name="error_rbi_uri_unsupported_action">This rbi:// link is not supported. Links must start with rbi://open?</string>
     <string name="error_rbi_uri_missing_parameter">The rbi:// link is missing the required parameter: %1$s</string>
     <string name="error_rbi_uri_invalid_parameter">The rbi:// link has an invalid value for the parameter: %1$s</string>

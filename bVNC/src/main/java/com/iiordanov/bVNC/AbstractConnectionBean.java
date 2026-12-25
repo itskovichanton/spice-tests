@@ -35,7 +35,7 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
     public static final String TAG = "AbstractConnectionBean";
 
     public static final String GEN_TABLE_NAME = "CONNECTION_BEAN";
-    public static final int GEN_COUNT = 107;
+    public static final int GEN_COUNT = 108;
 
     // Field constants
     public static final String GEN_FIELD__ID = "_id";
@@ -260,6 +260,8 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
     public static final int GEN_ID_SVNCENABLED = 105;
     public static final String GEN_FIELD_KEEPSVNCPASSPHRASE = "KEEPSVNCPASSPHRASE";
     public static final int GEN_ID_KEEPSVNCPASSPHRASE = 106;
+    public static final String GEN_FIELD_TLSINSECURE = "TLSINSECURE";
+    public static final int GEN_ID_TLSINSECURE = 107;
 
     // SQL Command for creating the table
     public static String GEN_CREATE = "CREATE TABLE CONNECTION_BEAN (" +
@@ -369,7 +371,8 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
             "CLIENTAUTHENABLED BOOLEAN," +
             "SVNCPASSPHRASE TEXT," +
             "SVNCENABLED BOOLEAN," +
-            "KEEPSVNCPASSPHRASE BOOLEAN" +
+            "KEEPSVNCPASSPHRASE BOOLEAN," +
+            "TLSINSECURE BOOLEAN" +
             ")";
 
     // Members corresponding to defined fields
@@ -484,6 +487,7 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
     private String gen_svncPassphrase;
     private boolean gen_svncEnabled;
     private boolean gen_keepSvncPassphrase = true;
+    private boolean gen_tlsInsecure = false;
 
     /**
      * Marks the connection as a profile not to be persisted to disk. When true, subclasses
@@ -1374,6 +1378,16 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
         gen_svncEnabled = svncEnabled;
     }
 
+    /** Whether to accept any certificate from the server. */
+    @Override
+    public boolean getTlsInsecure() {
+        return gen_tlsInsecure;
+    }
+
+    public void setTlsInsecure(boolean tlsInsecure) {
+        gen_tlsInsecure = tlsInsecure;
+    }
+
     public boolean getKeepSvncPassphrase() {
         return gen_keepSvncPassphrase;
     }
@@ -1496,6 +1510,7 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
         values.put(GEN_FIELD_SVNCPASSPHRASE, this.gen_svncPassphrase);
         values.put(GEN_FIELD_SVNCENABLED, (this.gen_svncEnabled));
         values.put(GEN_FIELD_KEEPSVNCPASSPHRASE, (this.gen_keepSvncPassphrase));
+        values.put(GEN_FIELD_TLSINSECURE, this.gen_tlsInsecure);
 
         return values;
     }
@@ -1624,6 +1639,7 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
         result[104] = cursor.getColumnIndex(GEN_FIELD_SVNCPASSPHRASE);
         result[105] = cursor.getColumnIndex(GEN_FIELD_SVNCENABLED);
         result[106] = cursor.getColumnIndex(GEN_FIELD_KEEPSVNCPASSPHRASE);
+        result[107] = cursor.getColumnIndex(GEN_FIELD_TLSINSECURE);
 
         return result;
     }
@@ -1954,6 +1970,9 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
         if (columnIndices[GEN_ID_SVNCENABLED] >= 0 && !cursor.isNull(columnIndices[GEN_ID_SVNCENABLED])) {
             gen_svncEnabled = cursor.getInt(columnIndices[GEN_ID_SVNCENABLED]) != 0;
         }
+        if (columnIndices[GEN_ID_TLSINSECURE] >= 0 && !cursor.isNull(columnIndices[GEN_ID_TLSINSECURE])) {
+            gen_tlsInsecure = cursor.getInt(columnIndices[GEN_ID_TLSINSECURE]) != 0;
+        }
         if (columnIndices[GEN_ID_KEEPSVNCPASSPHRASE] >= 0 && !cursor.isNull(columnIndices[GEN_ID_KEEPSVNCPASSPHRASE])) {
             gen_keepSvncPassphrase = cursor.getInt(columnIndices[GEN_ID_KEEPSVNCPASSPHRASE]) != 0;
         }
@@ -2077,6 +2096,7 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
         gen_svncEnabled = svncEnabled != null && svncEnabled;
         Boolean keepSvncPassphrase = values.getAsBoolean(GEN_FIELD_KEEPSVNCPASSPHRASE);
         gen_keepSvncPassphrase = keepSvncPassphrase == null || keepSvncPassphrase;
+        gen_tlsInsecure = Boolean.TRUE.equals(values.getAsBoolean(GEN_FIELD_TLSINSECURE));
     }
 
     private static boolean boolOr(android.content.ContentValues values, String key, boolean defaultValue) {

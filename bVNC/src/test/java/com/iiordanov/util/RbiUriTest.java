@@ -100,6 +100,20 @@ public class RbiUriTest {
     }
 
     @Test
+    public void insecureFlagChangesOnlyWhenTheLinkMentionsIt() throws Exception {
+        ConnectionBean connection = newConnection();
+        assertFalse(connection.getTlsInsecure());
+        RbiUri.parse(link("type", "spice", "server", "vm", "tls-port", "1", "insecure", "1")).applyTo(connection);
+        assertTrue(connection.getTlsInsecure());
+        RbiUri.parse(link("type", "spice", "server", "vm", "tls-port", "1")).applyTo(connection);
+        assertTrue(connection.getTlsInsecure());
+        RbiUri.parse(link("type", "spice", "server", "vm", "tls-port", "1", "insecure", "false")).applyTo(connection);
+        assertFalse(connection.getTlsInsecure());
+        assertRejected(R.string.error_rbi_uri_invalid_parameter,
+                link("type", "spice", "server", "vm", "tls-port", "1", "insecure", "maybe"));
+    }
+
+    @Test
     public void caIsNormalizedWhateverHappenedToItsLineBreaks() throws Exception {
         String body = CA.trim();
         assertEquals(CA, RbiUri.normalizePem(body.replace("\n", "\r\n")));

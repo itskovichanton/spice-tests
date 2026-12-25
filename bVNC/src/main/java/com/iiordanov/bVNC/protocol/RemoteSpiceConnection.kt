@@ -22,6 +22,7 @@ class RemoteSpiceConnection(
     hideKeyboardAndExtraKeys: Runnable,
 ) : RemoteOpaqueConnection(context, connection, canvas, hideKeyboardAndExtraKeys) {
     private val tag: String = "RemoteVncConnection"
+    private var tlsProxy: TlsProxy? = null
 
     /**
      * Initializes a SPICE connection.
@@ -64,8 +65,24 @@ class RemoteSpiceConnection(
         if (tlsPort > 0) {
             tlsPort = getRemoteProtocolPort(tlsPort)
         }
+        var host = address
+        // libspice always verifies the certificate, and rejects any when the subject is empty.
+        if (tlsPort > 0 && (connection.tlsInsecure || connection.certSubject.isNullOrBlank())) {
+            // The proxy does TLS, so libspice connects to it without. A plain port, if any, is not
+            // used, so that the session is always encrypted.
+            tlsProxy?.close()
+            val verification = if (connection.tlsInsecure) null else
+                TlsProxy.Verification(connection.address, connection.caCertPath?.ifBlank { null })
+            val proxy = TlsProxy(address, tlsPort, verification) {
+                handler.sendEmptyMessage(RemoteClientLibConstants.SPICE_TLS_ERROR)
+            }
+            tlsProxy = proxy
+            host = "127.0.0.1"
+            port = proxy.localPort
+            tlsPort = -1
+        }
         spiceComm?.connectSpice(
-            address, port.toString(), tlsPort.toString(), connection.password,
+            host, port.toString(), tlsPort.toString(), connection.password,
             connection.caCertPath, null,  // TODO: Can send connection.getCaCert() here instead
             connection.certSubject, connection.enableSound
         )
@@ -100,6 +117,12 @@ class RemoteSpiceConnection(
                 port
             }
         return result
+    }
+
+    override fun closeConnection() {
+        super.closeConnection()
+        tlsProxy?.close()
+        tlsProxy = null
     }
 
     override fun getSshTunnelTargetAddress(): String {

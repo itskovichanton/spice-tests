@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
  * A parsed {@code rbi://open?...} link. Opening one saves the connection it describes and connects.
  * <p>
  * Parameters: type (spice | spice-ssh), server, tls-port and/or port, password, ca (PEM),
- * cert-subject, title; and for spice-ssh: ssh-server, ssh-port, ssh-user, ssh-password.
+ * cert-subject, insecure (1 | 0: whether to skip certificate verification), title; and for spice-ssh: ssh-server, ssh-port, ssh-user, ssh-password.
  */
 public class RbiUri {
     private static final String TAG = "RbiUri";
@@ -48,6 +48,7 @@ public class RbiUri {
     static final String PASSWORD = "password";
     static final String CA = "ca";
     static final String CERT_SUBJECT = "cert-subject";
+    static final String INSECURE = "insecure";
     static final String TITLE = "title";
     static final String SSH_SERVER = "ssh-server";
     static final String SSH_PORT = "ssh-port";
@@ -68,6 +69,7 @@ public class RbiUri {
     @Nullable final String password;
     @Nullable final String ca;
     @Nullable final String certSubject;
+    @Nullable final Boolean insecure;
     @Nullable final String title;
     @Nullable final String sshUser;
     @Nullable final String sshPassword;
@@ -87,6 +89,7 @@ public class RbiUri {
         String caParam = optional(uri, CA);
         ca = caParam == null ? null : normalizePem(caParam);
         certSubject = optional(uri, CERT_SUBJECT);
+        insecure = parseFlag(uri, INSECURE);
         title = optional(uri, TITLE);
 
         boolean ssh = connectionType == Constants.CONN_TYPE_SSH;
@@ -139,6 +142,7 @@ public class RbiUri {
         }
         if (ca != null) connection.setCaCert(ca);
         if (certSubject != null) connection.setCertSubject(certSubject);
+        if (insecure != null) connection.setTlsInsecure(insecure);
         if (title != null) connection.setNickname(title);
         if (sshUser != null) connection.setSshUser(sshUser);
         if (sshPassword != null) {
@@ -175,6 +179,22 @@ public class RbiUri {
                 return connection;
             }
         });
+    }
+
+    @Nullable
+    private static Boolean parseFlag(Uri uri, String name) throws GettingConnectionSettingsException {
+        String value = optional(uri, name);
+        if (value == null) return null;
+        switch (value.toLowerCase(Locale.US)) {
+            case "1":
+            case "true":
+                return true;
+            case "0":
+            case "false":
+                return false;
+            default:
+                throw invalid(name);
+        }
     }
 
     /** libspice reads the CA from a file. The name depends on the content, so entries never clash. */

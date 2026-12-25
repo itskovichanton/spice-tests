@@ -216,6 +216,11 @@ public interface Connection {
 
     String getCertSubject();
 
+    /** Whether to accept any certificate from the server. Not supported by all connection types. */
+    default boolean getTlsInsecure() {
+        return false;
+    }
+
     void setCertSubject(String certSubject);
 
     String getRdpDomain();

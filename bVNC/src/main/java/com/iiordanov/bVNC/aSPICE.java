@@ -61,6 +61,7 @@ public class aSPICE extends MainConfiguration {
     private EditText tlsPort;
     private Spinner spinnerGeometry;
     private CompoundButton checkboxEnableSound;
+    private CompoundButton checkboxTlsInsecure;
     private Spinner layoutMapSpinner = null;
     private List<String> spinnerArray = null;
 
@@ -78,6 +79,7 @@ public class aSPICE extends MainConfiguration {
         });
 
         checkboxEnableSound = findViewById(R.id.checkboxEnableSound);
+        checkboxTlsInsecure = findViewById(R.id.checkboxTlsInsecure);
 
         // The geometry type and dimensions boxes.
         spinnerGeometry = findViewById(R.id.spinnerRdpGeometry);
@@ -144,6 +146,7 @@ public class aSPICE extends MainConfiguration {
             AudioPermissionsManager.requestPermissions(this, AudioPermissionGroups.RECORD_AUDIO, true);
         }
         checkboxEnableSound.setChecked(selected.getEnableSound());
+        checkboxTlsInsecure.setChecked(selected.getTlsInsecure());
         spinnerGeometry.setSelection(selected.getRdpResType());
 
         setRemoteWidthAndHeight(RemoteClientLibConstants.RDP_GEOM_SELECT_CUSTOM);
@@ -196,6 +199,7 @@ public class aSPICE extends MainConfiguration {
         }
         selected.setRdpResType(spinnerGeometry.getSelectedItemPosition());
         selected.setEnableSound(checkboxEnableSound.isChecked());
+        selected.setTlsInsecure(checkboxTlsInsecure.isChecked());
 
         if (layoutMapSpinner != null) {
             TextView layoutMapSelection = (TextView) layoutMapSpinner.getSelectedView();

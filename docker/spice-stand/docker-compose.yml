@@ -1,0 +1,24 @@
+name: spice-stand
+services:
+  spice:
+    build: .
+    image: spice-stand
+    init: false
+    environment:
+      SPICE_PASSWORD: ${SPICE_PASSWORD:-stand-test}
+      SCREEN: ${SCREEN:-1280x800}
+      # 10.0.2.2 is this computer as seen from the Android emulator.
+      CERT_SAN: IP:10.0.2.2,IP:127.0.0.1,DNS:localhost
+    ports:
+      - "127.0.0.1:${SPICE_TLS_PORT:-5901}:5901"
+    volumes:
+      - certs:/certs
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "echo | openssl s_client -connect 127.0.0.1:5901 -CAfile /certs/ca.pem -verify_return_error >/dev/null 2>&1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      start_interval: 1s
+volumes:
+  certs:
