@@ -46,10 +46,6 @@ public interface Connection {
 
     void setConnectionConfigFile(String connectionConfigFile);
 
-    String getConnectionTypeString();
-
-    void setConnectionTypeString(String connectionTypeString);
-
     String getInputMode();
 
     void setInputMode(String inputMode);
@@ -57,14 +53,6 @@ public interface Connection {
     int getExtraKeysToggleType();
 
     void setExtraKeysToggleType(int extraKeysToggleType);
-
-    String getHostname();
-
-    void setHostname(String hostname);
-
-    String getVmname();
-
-    void setVmname(String vmname);
 
     String getUserName();
 
@@ -78,45 +66,13 @@ public interface Connection {
 
     void setKeepPassword(boolean keepPassword);
 
-    String getOtpCode();
-
-    void setOtpCode(String otpCode);
-
-    String getFilename();
-
-    void setFilename(String filename);
-
-    boolean isRotationEnabled();
-
-    void setRotationEnabled(boolean rotationEnabled);
-
     boolean isRequestingNewDisplayResolution();
 
-    void setRequestingNewDisplayResolution(boolean requestingNewDisplayResolution);
-
     boolean isAudioPlaybackEnabled();
-
-    void setAudioPlaybackEnabled(boolean audioPlaybackEnabled);
-
-    boolean isUsingCustomOvirtCa();
-
-    void setUsingCustomOvirtCa(boolean useCustomCa);
-
-    boolean isSslStrict();
-
-    void setSslStrict(boolean sslStrict);
 
     boolean isUsbEnabled();
 
     void setUsbEnabled(boolean usbEnabled);
-
-    String getOvirtCaFile();
-
-    void setOvirtCaFile(String ovirtCaFile);
-
-    String getOvirtCaData();
-
-    void setOvirtCaData(String ovirtCaData);
 
     String getLayoutMap();
 
@@ -148,8 +104,6 @@ public interface Connection {
 
     void setRdpResType(int rdpResType);
 
-    boolean getFollowMouse();
-
     void setFollowMouse(boolean followMouse);
 
     boolean getFollowPan();
@@ -164,10 +118,6 @@ public interface Connection {
 
     void setUseDpadAsArrows(boolean useDpadAsArrows);
 
-    String getColorModel();
-
-    void setColorModel(String colorModel);
-
     boolean getRotateDpad();
 
     void setRotateDpad(boolean rotateDpad);
@@ -179,20 +129,6 @@ public interface Connection {
     int getIdHashAlgorithm();
 
     void setIdHashAlgorithm(int idHashAlgorithm);
-
-    int getPrefEncoding();
-
-    void setPrefEncoding(int prefEncoding);
-
-    boolean getUseRepeater();
-
-    void setUseRepeater(boolean useRepeater);
-
-    String getRepeaterId();
-
-    void setRepeaterId(String repeaterId);
-
-    String saveCaToFile(Context context, String caCertData);
 
     void populateFromContentValues(ContentValues values);
 
@@ -223,10 +159,6 @@ public interface Connection {
 
     void setCertSubject(String certSubject);
 
-    String getRdpDomain();
-
-    void setRdpDomain(String rdpDomain);
-
     int getRdpWidth();
 
     void setRdpWidth(int rdpWidth);
@@ -235,61 +167,9 @@ public interface Connection {
 
     void setRdpHeight(int rdpHeight);
 
-    int getRdpColor();
-
-    void setRdpColor(int rdpColor);
-
-    boolean getRemoteFx();
-
-    void setRemoteFx(boolean remoteFx);
-
-    boolean getDesktopBackground();
-
-    void setDesktopBackground(boolean desktopBackground);
-
-    boolean getFontSmoothing();
-
-    void setFontSmoothing(boolean fontSmoothing);
-
-    boolean getDesktopComposition();
-
-    void setDesktopComposition(boolean desktopComposition);
-
-    boolean getWindowContents();
-
-    void setWindowContents(boolean windowContents);
-
-    boolean getMenuAnimation();
-
-    void setMenuAnimation(boolean menuAnimation);
-
-    boolean getVisualStyles();
-
-    void setVisualStyles(boolean visualStyles);
-
-    boolean getRedirectSdCard();
-
-    void setRedirectSdCard(boolean redirectSdCard);
-
-    boolean getConsoleMode();
-
-    void setConsoleMode(boolean consoleMode);
-
     boolean getEnableSound();
 
     void setEnableSound(boolean enableSound);
-
-    boolean getEnableRecording();
-
-    void setEnableRecording(boolean enableRecording);
-
-    int getRemoteSoundType();
-
-    void setRemoteSoundType(int remoteSoundType);
-
-    int getRdpSecurity();
-
-    void setRdpSecurity(int rdpSecurity);
 
     boolean getViewOnly();
 
@@ -339,70 +219,6 @@ public interface Connection {
 
     void setUseSshPubKey(boolean useSshPubKey);
 
-    int getSshRemoteCommandOS();
-
-    void setSshRemoteCommandOS(int sshRemoteCommandOS);
-
-    int getSshRemoteCommandType();
-
-    void setSshRemoteCommandType(int sshRemoteCommandType);
-
-    int getAutoXType();
-
-    void setAutoXType(int autoXType);
-
-    String getAutoXCommand();
-
-    void setAutoXCommand(String autoXCommand);
-
-    boolean getAutoXEnabled();
-
-    void setAutoXEnabled(boolean autoXEnabled);
-
-    int getAutoXResType();
-
-    void setAutoXResType(int autoXResType);
-
-    int getAutoXWidth();
-
-    void setAutoXWidth(int autoXWidth);
-
-    int getAutoXHeight();
-
-    void setAutoXHeight(int autoXHeight);
-
-    String getAutoXSessionProg();
-
-    void setAutoXSessionProg(String autoXSessionProg);
-
-    int getAutoXSessionType();
-
-    void setAutoXSessionType(int autoXSessionType);
-
-    boolean getAutoXUnixpw();
-
-    void setAutoXUnixpw(boolean autoXUnixpw);
-
-    boolean getAutoXUnixAuth();
-
-    void setAutoXUnixAuth(boolean autoXUnixAuth);
-
-    String getAutoXRandFileNm();
-
-    void setAutoXRandFileNm(String autoXRandFileNm);
-
-    String getSshRemoteCommand();
-
-    void setSshRemoteCommand(String sshRemoteCommand);
-
-    int getSshRemoteCommandTimeout();
-
-    void setSshRemoteCommandTimeout(int sshRemoteCommandTimeout);
-
-    boolean getUseSshRemoteCommand();
-
-    void setUseSshRemoteCommand(boolean useSshRemoteCommand);
-
     String getSshHostKey();
 
     void setSshHostKey(String sshHostKey);
@@ -414,22 +230,6 @@ public interface Connection {
     String getScreenshotFilename();
 
     void setScreenshotFilename(String screenShotFilename);
-
-    String getX509KeySignature();
-
-    void setX509KeySignature(String x509KeySignature);
-
-    boolean getEnableGfx();
-
-    void setEnableGfx(boolean enableGfx);
-
-    boolean getEnableGfxH264();
-
-    void setEnableGfxH264(boolean enableGfxH264);
-
-    boolean getEnableGlyphCache();
-
-    void setEnableGlyphCache(boolean enableGlyphCache);
 
     boolean getInvisible();
 
@@ -467,63 +267,4 @@ public interface Connection {
 
     void setVpnUriScheme(String gen_vpnUriScheme);
 
-    boolean getRdpGatewayEnabled();
-
-    void setRdpGatewayEnabled(boolean gen_rdpGatewayEnabled);
-
-    String getRdpGatewayHostname();
-
-    void setRdpGatewayHostname(String rdpGatewayHostname);
-
-    int getRdpGatewayPort();
-
-    void setRdpGatewayPort(int rdpGatewayPort);
-
-    String getRdpGatewayUsername();
-
-    void setRdpGatewayUsername(String rdpGatewayUsername);
-
-    String getRdpGatewayDomain();
-
-    void setRdpGatewayDomain(String rdpGatewayDomain);
-
-    String getRdpGatewayPassword();
-
-    void setRdpGatewayPassword(String rdpGatewayPassword);
-
-    boolean getKeepRdpGatewayPassword();
-
-    void setKeepRdpGatewayPassword(boolean keepRdpGatewayPassword);
-
-    int getDesktopScalePercentage();
-
-    void setDesktopScalePercentage(int desktopScalePercentage);
-
-    String getClientAuthPubKey();
-
-    void setClientAuthPubKey(String clientAuthPubKey);
-
-    String getClientAuthPrivKey();
-
-    void setClientAuthPrivKey(String clientAuthPrivKey);
-
-    String getClientAuthPassPhrase();
-
-    void setClientAuthPassPhrase(String clientAuthPassPhrase);
-
-    boolean getClientAuthEnabled();
-
-    void setClientAuthEnabled(boolean clientAuthEnabled);
-
-    String getSvncPassphrase();
-
-    void setSvncPassphrase(String svncPassphrase);
-
-    boolean getSvncEnabled();
-
-    void setSvncEnabled(boolean svncEnabled);
-
-    boolean getKeepSvncPassphrase();
-
-    void setKeepSvncPassphrase(boolean keepSvncPassphrase);
 }

@@ -25,12 +25,9 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 
-import com.iiordanov.bVNC.Database;
-import com.iiordanov.bVNC.Utils;
 import com.undatech.opaque.RemoteClientLibConstants;
 import com.undatech.remoteClientUi.R;
 
@@ -41,18 +38,14 @@ import com.undatech.remoteClientUi.R;
 public class ImportExportDialog extends Dialog {
     public static final String TAG = "ImportExportDialog";
     private Activity activity;
-    private Database database;
-    private boolean connectionsInSharedPrefs;
 
     /**
      * @param context
      */
-    public ImportExportDialog(Activity context, Database database, boolean connectionsInSharedPrefs) {
+    public ImportExportDialog(Activity context) {
         super((Context) context);
         setOwnerActivity((Activity) context);
         activity = context;
-        this.database = database;
-        this.connectionsInSharedPrefs = connectionsInSharedPrefs;
     }
 
     /* (non-Javadoc)
@@ -96,11 +89,6 @@ public class ImportExportDialog extends Dialog {
             }
 
         });
-    }
-
-    private void errorNotify(String msg, Throwable t) {
-        Log.i(TAG, msg, t);
-        Utils.showErrorMessage(this.getContext(), msg + ":" + t.getMessage());
     }
 
 }

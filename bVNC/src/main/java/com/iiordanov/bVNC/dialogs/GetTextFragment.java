@@ -49,8 +49,6 @@ public class GetTextFragment extends DialogFragment {
     public static final int Plaintext = 1;
     public static final int Password = 2;
     public static final int MatchingPasswordTwice = 3;
-    public static final int Credentials = 4;
-    public static final int CredentialsWithDomain = 5;
     public static final int CredentialsWithReadOnlyUser = 6;
     public static final int PasswordNoKeep = 7;
     public static final String DIALOG_ID_GET_MASTER_PASSWORD = "DIALOG_ID_GET_MASTER_PASSWORD";
@@ -58,15 +56,7 @@ public class GetTextFragment extends DialogFragment {
     public static final String DIALOG_ID_GET_VERIFICATION_CODE = "DIALOG_ID_GET_VERIFICATION_CODE";
     public static final String DIALOG_ID_GET_SSH_CREDENTIALS = "DIALOG_ID_GET_SSH_CREDENTIALS";
     public static final String DIALOG_ID_GET_SSH_PASSPHRASE = "DIALOG_ID_GET_SSH_PASSPHRASE";
-    public static final String DIALOG_ID_GET_VNC_CREDENTIALS = "DIALOG_ID_GET_VNC_CREDENTIALS";
-    public static final String DIALOG_ID_GET_VNC_PASSWORD = "DIALOG_ID_GET_VNC_PASSWORD";
-    public static final String DIALOG_ID_GET_SVNC_PASSPHRASE = "DIALOG_ID_GET_SVNC_PASSPHRASE";
-    public static final String DIALOG_ID_GET_RDP_CREDENTIALS = "DIALOG_ID_GET_RDP_CREDENTIALS";
-    public static final String DIALOG_ID_GET_RDP_GATEWAY_CREDENTIALS = "DIALOG_ID_GET_RDP_GATEWAY_CREDENTIALS";
     public static final String DIALOG_ID_GET_SPICE_PASSWORD = "DIALOG_ID_GET_SPICE_PASSWORD";
-    public static final String DIALOG_ID_GET_OPAQUE_CREDENTIALS = "DIALOG_ID_GET_OPAQUE_CREDENTIALS";
-    public static final String DIALOG_ID_GET_OPAQUE_PASSWORD = "DIALOG_ID_GET_OPAQUE_PASSWORD";
-    public static final String DIALOG_ID_GET_OPAQUE_OTP_CODE = "DIALOG_ID_GET_OPAQUE_OTP_CODE";
     public static String TAG = "GetTextFragment";
     private boolean wasCancelled = false;
     private boolean wasConfirmed = false;
@@ -74,7 +64,6 @@ public class GetTextFragment extends DialogFragment {
     private TextView textViewBox;
     private EditText textBox;
     private EditText textBox2;
-    private EditText textBox3;
     private CheckBox checkboxKeepPassword;
     private OnFragmentDismissedListener dismissalListener;
     private String title;
@@ -156,9 +145,7 @@ public class GetTextFragment extends DialogFragment {
                 v = inflater.inflate(R.layout.get_text, container, false);
                 textBox = (EditText) v.findViewById(R.id.textBox);
                 checkboxKeepPassword = v.findViewById(R.id.checkboxKeepPassword);
-                if (DIALOG_ID_GET_OPAQUE_OTP_CODE.equals(dialogId) ||
-                        DIALOG_ID_GET_VERIFICATION_CODE.equals(dialogId)
-                ) {
+                if (DIALOG_ID_GET_VERIFICATION_CODE.equals(dialogId)) {
                     textBox.setHint("");
                     checkboxKeepPassword.setVisibility(View.INVISIBLE);
                 }
@@ -193,33 +180,6 @@ public class GetTextFragment extends DialogFragment {
                 dismissOnCancel(buttonCancel);
                 ensureMatchingDismissOnConfirm(buttonConfirm, textBox, textBox2, error);
                 break;
-            case CredentialsWithDomain:
-                v = inflater.inflate(R.layout.get_credentials_with_domain, container, false);
-                error = (TextView) v.findViewById(R.id.error);
-                textBox = (EditText) v.findViewById(R.id.textBox);
-                textBox2 = (EditText) v.findViewById(R.id.textBox2);
-                textBox3 = (EditText) v.findViewById(R.id.textBox3);
-                hideText(textBox3);
-                textBox3.requestFocus();
-                checkboxKeepPassword = v.findViewById(R.id.checkboxKeepPassword);
-                buttonConfirm = (Button) v.findViewById(R.id.buttonConfirm);
-                buttonCancel = (Button) v.findViewById(R.id.buttonCancel);
-                dismissOnCancel(buttonCancel);
-                dismissOnConfirm(buttonConfirm);
-                break;
-            case Credentials:
-                v = inflater.inflate(R.layout.get_credentials, container, false);
-                error = (TextView) v.findViewById(R.id.error);
-                textBox = (EditText) v.findViewById(R.id.textBox);
-                textBox2 = (EditText) v.findViewById(R.id.textBox2);
-                hideText(textBox2);
-                textBox2.requestFocus();
-                checkboxKeepPassword = v.findViewById(R.id.checkboxKeepPassword);
-                buttonConfirm = (Button) v.findViewById(R.id.buttonConfirm);
-                buttonCancel = (Button) v.findViewById(R.id.buttonCancel);
-                dismissOnCancel(buttonCancel);
-                dismissOnConfirm(buttonConfirm);
-                break;
             case CredentialsWithReadOnlyUser:
                 v = inflater.inflate(R.layout.get_credentials_with_read_only_user, container, false);
                 error = (TextView) v.findViewById(R.id.error);
@@ -244,8 +204,6 @@ public class GetTextFragment extends DialogFragment {
             textBox.setText(t1);
         if (textBox2 != null && t2 != null)
             textBox2.setText(t2);
-        if (textBox3 != null && t3 != null)
-            textBox3.setText(t3);
 
         if (checkboxKeepPassword != null) {
             checkboxKeepPassword.setChecked(keepPassword);
@@ -324,10 +282,6 @@ public class GetTextFragment extends DialogFragment {
         if (textBox2 != null) {
             results[1] = textBox2.getText().toString();
             textBox2.setText("");
-        }
-        if (textBox3 != null) {
-            results[2] = textBox3.getText().toString();
-            textBox3.setText("");
         }
         if (checkboxKeepPassword != null) {
             keepPassword = checkboxKeepPassword.isChecked();

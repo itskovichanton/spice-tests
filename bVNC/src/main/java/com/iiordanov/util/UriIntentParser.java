@@ -7,7 +7,6 @@ import android.util.Log;
 import android.widget.ImageView;
 
 import com.iiordanov.bVNC.AbstractConnectionBean;
-import com.iiordanov.bVNC.COLORMODEL;
 import com.iiordanov.bVNC.ConnectionBean;
 import com.iiordanov.bVNC.Constants;
 import com.iiordanov.bVNC.Database;
@@ -157,7 +156,7 @@ public class UriIntentParser {
         }
         parseHost(connection, dataUri);
         parsePort(connection, dataUri);
-        parseLegacyColorAndPasswordPaths(connection, dataUri);
+        parseLegacyPasswordPath(connection, dataUri);
         // query based parameters
         parseConnectionName(connection, dataUri);
         parseUser(connection, dataUri);
@@ -173,8 +172,6 @@ public class UriIntentParser {
         parseViewOnlyMode(connection, dataUri);
         parseScaleMode(connection, dataUri);
         parseExtraKeysVisibility(connection, dataUri);
-        // color model
-        parseColorMode(connection, dataUri);
         // Parse a passed-in TLS port number.
         parseTlsPort(connection, dataUri);
         // Parse a CA Cert path parameter
@@ -253,43 +250,6 @@ public class UriIntentParser {
             saveConnection = Boolean.parseBoolean(saveConnectionParam); // throw if invalid
         }
         return saveConnection;
-    }
-
-    private static void parseColorMode(Connection connection, Uri dataUri) {
-        String colorModelParam = dataUri.getQueryParameter(Constants.PARAM_COLORMODEL);
-        if (colorModelParam != null) {
-            int colorModel = Integer.parseInt(colorModelParam); // throw if invalid
-            switch (colorModel) {
-                case Constants.COLORMODEL_BLACK_AND_WHITE:
-                    connection.setColorModel(COLORMODEL.C2.nameString());
-                    break;
-                case Constants.COLORMODEL_GREYSCALE:
-                    connection.setColorModel(COLORMODEL.C4.nameString());
-                    break;
-                case Constants.COLORMODEL_8_COLORS:
-                    connection.setColorModel(COLORMODEL.C8.nameString());
-                    break;
-                case Constants.COLORMODEL_64_COLORS:
-                    connection.setColorModel(COLORMODEL.C64.nameString());
-                    break;
-                case Constants.COLORMODEL_256_COLORS:
-                    connection.setColorModel(COLORMODEL.C256.nameString());
-                    break;
-                // use the best currently available model
-                case Constants.COLORMODEL_16BIT:
-                    connection.setColorModel(COLORMODEL.C24bit.nameString());
-                    break;
-                case Constants.COLORMODEL_24BIT:
-                    connection.setColorModel(COLORMODEL.C24bit.nameString());
-                    break;
-                case Constants.COLORMODEL_32BIT:
-                    connection.setColorModel(COLORMODEL.C24bit.nameString());
-                    break;
-                default:
-                    // we are given a bad parameter
-                    throw new IllegalArgumentException("The specified color model is invalid or unsupported.");
-            }
-        }
     }
 
     private static void parseExtraKeysVisibility(Connection connection, Uri dataUri) {
@@ -376,18 +336,6 @@ public class UriIntentParser {
                 case Constants.SECTYPE_INTEGRATED_SSH:
                     connection.setConnectionType(Constants.CONN_TYPE_SSH);
                     break;
-                case Constants.SECTYPE_ULTRA:
-                    connection.setConnectionType(Constants.CONN_TYPE_ULTRAVNC);
-                    break;
-                case Constants.SECTYPE_TLS:
-                    connection.setConnectionType(Constants.CONN_TYPE_ANONTLS);
-                    break;
-                case Constants.SECTYPE_VENCRYPT:
-                    connection.setConnectionType(Constants.CONN_TYPE_VENCRYPT);
-                    break;
-                case Constants.SECTYPE_TUNNEL:
-                    connection.setConnectionType(Constants.CONN_TYPE_STUNNEL);
-                    break;
                 default:
                     throw new IllegalArgumentException("The specified security type is invalid or unsupported.");
             }
@@ -397,9 +345,7 @@ public class UriIntentParser {
 
     private static void parsePassword(Connection connection, Uri dataUri) {
         ArrayList<String> supportedPwdParams = new ArrayList<String>() {{
-            add(Constants.PARAM_RDP_PWD);
             add(Constants.PARAM_SPICE_PWD);
-            add(Constants.PARAM_VNC_PWD);
         }};
         for (String pwdParam : supportedPwdParams) {
             String password = dataUri.getQueryParameter(pwdParam);
@@ -412,9 +358,7 @@ public class UriIntentParser {
 
     private static void parseUser(Connection connection, Uri dataUri) {
         ArrayList<String> supportedUserParams = new ArrayList<String>() {{
-            add(Constants.PARAM_RDP_USER);
             add(Constants.PARAM_SPICE_USER);
-            add(Constants.PARAM_VNC_USER);
         }};
         for (String userParam : supportedUserParams) {
             String username = dataUri.getQueryParameter(userParam);
@@ -433,13 +377,9 @@ public class UriIntentParser {
         }
     }
 
-    private static void parseLegacyColorAndPasswordPaths(Connection connection, Uri dataUri) {
-        // handle legacy android-vnc-viewer parsing vnc://host:port/colormodel/password
+    private static void parseLegacyPasswordPath(Connection connection, Uri dataUri) {
+        // handle legacy android-vnc-viewer parsing spice://host:port/colormodel/password
         List<String> path = dataUri.getPathSegments();
-        if (path.size() >= 1) {
-            connection.setColorModel(path.get(0));
-        }
-
         if (path.size() >= 2) {
             connection.setPassword(path.get(1));
         }
@@ -449,7 +389,7 @@ public class UriIntentParser {
         final int PORT_NONE = 0;
         int port = dataUri.getPort();
         if (port > PORT_NONE && isInvalidPort(port)) {
-            throw new IllegalArgumentException("The specified VNC port is not valid.");
+            throw new IllegalArgumentException("The specified port is not valid.");
         }
         connection.setPort(port);
     }

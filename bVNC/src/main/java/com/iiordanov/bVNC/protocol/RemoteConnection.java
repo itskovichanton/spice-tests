@@ -37,10 +37,8 @@ import android.view.KeyEvent;
 import android.widget.Toast;
 
 import com.iiordanov.bVNC.App;
-import com.iiordanov.bVNC.COLORMODEL;
 import com.iiordanov.bVNC.ClipboardMonitor;
 import com.iiordanov.bVNC.Constants;
-import com.iiordanov.bVNC.Decoder;
 import com.iiordanov.bVNC.SSHConnection;
 import com.iiordanov.bVNC.Utils;
 import com.iiordanov.bVNC.input.KeyInputHandler;
@@ -56,8 +54,6 @@ import com.undatech.opaque.input.RemotePointer;
 import com.undatech.opaque.util.GeneralUtils;
 import com.undatech.remoteClientUi.R;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Timer;
 
 abstract public class RemoteConnection implements PointerInputHandler, KeyInputHandler, InputCarriable {
@@ -76,13 +72,10 @@ abstract public class RemoteConnection implements PointerInputHandler, KeyInputH
     public Runnable hideKeyboardAndExtraKeys;
     public boolean graphicsSettingsReceived = false;
     /**
-     * Handler for the dialogs that display the x509/RDP/SSH key signatures to the user.
+     * Handler for the dialogs that display the SSH key signatures to the user.
      * Also shows the dialogs which show various connection failures.
      */
     public static Handler handler;
-    public Map<String, String> vmNameToId = new HashMap<>();
-    // RFB Decoder
-    Decoder decoder = null;
     // The remote pointer and keyboard
     RemotePointer pointer;
     RemoteKeyboard keyboard;
@@ -331,7 +324,6 @@ abstract public class RemoteConnection implements PointerInputHandler, KeyInputH
         }
         clipboardMonitor = null;
         clipboard = null;
-        decoder = null;
     }
 
     public void removeCallbacksAndMessages() {
@@ -358,14 +350,6 @@ abstract public class RemoteConnection implements PointerInputHandler, KeyInputH
         } else
             msg = rfbConn.desktopName();
         msg += "\n" + rfbConn.framebufferWidth() + "x" + rfbConn.framebufferHeight();
-        String enc = rfbConn.getEncoding();
-        // Encoding might not be set when we display this message
-        if (decoder != null && decoder.getColorModel() != null) {
-            if (enc != null && !enc.isEmpty()) {
-                msg += ", " + rfbConn.getEncoding() + context.getString(R.string.info_encoding) + decoder.getColorModel().toString();
-            }
-            msg += ", " + decoder.getColorModel().toString();
-        }
         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
     }
 
@@ -390,19 +374,11 @@ abstract public class RemoteConnection implements PointerInputHandler, KeyInputH
         return keyboard.keyEvent(keyCode, e);
     }
 
-    abstract public boolean isColorModel(COLORMODEL cm);
-
-    abstract public void setColorModel(COLORMODEL cm);
-
     /**
      * This function is called by the rotationCorrector runnable
      * to fix things up after a rotation.
      */
     abstract public void correctAfterRotation() throws Exception;
-
-    public boolean canUpdateColorModelConnected() {
-        return false;
-    }
 
     public boolean onKeyAsPointerEvent(int keyCode, KeyEvent event) {
         return pointer.hardwareButtonsAsMouseEvents(keyCode, event, 0);

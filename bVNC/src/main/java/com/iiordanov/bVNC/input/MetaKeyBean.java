@@ -33,6 +33,13 @@ import java.util.HashMap;
  *
  */
 public class MetaKeyBean extends AbstractMetaKeyBean implements Comparable<MetaKeyBean> {
+
+    // Stored in the database, so the values must not change.
+    static final int MOUSE_BUTTON_LEFT = 1;
+    static final int MOUSE_BUTTON_MIDDLE = 2;
+    static final int MOUSE_BUTTON_RIGHT = 4;
+    static final int MOUSE_BUTTON_SCROLL_UP = 8;
+    static final int MOUSE_BUTTON_SCROLL_DOWN = 16;
     public static final ArrayList<MetaKeyBase> allKeys;
     public static final String[] allKeysNames;
     public static final HashMap<Integer, MetaKeyBase> keysByKeyCode;
@@ -63,11 +70,11 @@ public class MetaKeyBean extends AbstractMetaKeyBean implements Comparable<MetaK
         allKeys.add(new MetaKeyBase("Left_Super", 0xffeb));
         allKeys.add(new MetaKeyBase("Right_Super", 0xffec));
 
-        allKeys.add(new MetaKeyBase(RemoteVncPointer.MOUSE_BUTTON_LEFT, "Mouse Left"));
-        allKeys.add(new MetaKeyBase(RemoteVncPointer.MOUSE_BUTTON_MIDDLE, "Mouse Middle"));
-        allKeys.add(new MetaKeyBase(RemoteVncPointer.MOUSE_BUTTON_RIGHT, "Mouse Right"));
-        allKeys.add(new MetaKeyBase(RemoteVncPointer.MOUSE_BUTTON_SCROLL_DOWN, "Mouse Scroll Down"));
-        allKeys.add(new MetaKeyBase(RemoteVncPointer.MOUSE_BUTTON_SCROLL_UP, "Mouse Scroll Up"));
+        allKeys.add(new MetaKeyBase(MOUSE_BUTTON_LEFT, "Mouse Left"));
+        allKeys.add(new MetaKeyBase(MOUSE_BUTTON_MIDDLE, "Mouse Middle"));
+        allKeys.add(new MetaKeyBase(MOUSE_BUTTON_RIGHT, "Mouse Right"));
+        allKeys.add(new MetaKeyBase(MOUSE_BUTTON_SCROLL_DOWN, "Mouse Scroll Down"));
+        allKeys.add(new MetaKeyBase(MOUSE_BUTTON_SCROLL_UP, "Mouse Scroll Up"));
 
         allKeys.add(new MetaKeyBase("Home", 0xFF50));
         allKeys.add(new MetaKeyBase("Arrow Left", 0xFF51));

@@ -45,8 +45,6 @@ import android.os.Message;
 import android.text.ClipboardManager;
 import android.text.Html;
 import android.util.Log;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.Window;
@@ -61,16 +59,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.antlersoft.android.contentxml.SqliteElement;
 import com.antlersoft.android.contentxml.SqliteElement.ReplaceStrategy;
-import com.google.android.gms.common.ConnectionResult;
-import com.google.android.gms.common.GoogleApiAvailability;
-import com.google.android.gms.tasks.Task;
 import com.google.android.material.snackbar.Snackbar;
-import com.google.android.play.core.review.ReviewInfo;
-import com.google.android.play.core.review.ReviewManager;
-import com.google.android.play.core.review.ReviewManagerFactory;
 import com.undatech.opaque.AbstractDrawableData;
-import com.undatech.opaque.ConnectionSetupActivity;
-import com.undatech.opaque.RemoteClientLibConstants;
 import com.undatech.remoteClientUi.R;
 
 import net.sqlcipher.database.SQLiteDatabase;
@@ -88,23 +78,11 @@ import java.io.Reader;
 import java.io.StringWriter;
 import java.io.Writer;
 import java.lang.reflect.Field;
-import java.net.UnknownHostException;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 
-import jcifs.netbios.NbtAddress;
 
 public class Utils {
     private final static String TAG = "Utils";
-    public static String[] standardPackageNames = {
-            "com.iiordanov.bVNC", "com.iiordanov.freebVNC",
-            "com.iiordanov.aRDP", "com.iiordanov.freeaRDP",
-            "com.iiordanov.aSPICE", "com.iiordanov.freeaSPICE"
-    };
     private static AlertDialog alertDialog;
 
     public static void showYesNoPrompt(Context _context, String title, String message, OnClickListener onYesListener, OnClickListener onNoListener) {
@@ -265,12 +243,6 @@ public class Utils {
         return pName;
     }
 
-    public static boolean supportEnabled(Context context) {
-        List<String> validInstallers = new ArrayList<>(Arrays.asList("com.android.vending", "com.google.android.feedback"));
-        final String installer = context.getPackageManager().getInstallerPackageName(context.getPackageName());
-        return installer != null && validInstallers.contains(installer);
-    }
-
     public static boolean isFree(Context context) {
         return Utils.pName(context).contains("free");
     }
@@ -279,157 +251,16 @@ public class Utils {
         return Utils.pName(context) + ".CONNECTION";
     }
 
-    public static boolean isCustom(Context context) {
-        String packageName = Utils.pName(context);
-        for (String s : standardPackageNames) {
-            if (packageName.equals(s)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    public static boolean isVnc(Context context) {
-        String packageName = Utils.pName(context);
-        return packageName.toLowerCase().contains("vnc");
-    }
-
-    public static boolean isRdp(Context context) {
-        String packageName = Utils.pName(context);
-        return packageName.toLowerCase().contains("rdp");
-    }
-
-    public static boolean isSpice(Context context) {
-        String packageName = Utils.pName(context);
-        return packageName.toLowerCase().contains("spice");
-    }
-
-    public static boolean isOpaque(Context context) {
-        String packageName = Utils.pName(context);
-        return packageName.toLowerCase().contains("opaque");
-    }
-
-    public static String getStringConfigAttribute(
-            Map<String, Map<String, Map<String, ?>>> configData,
-            String configDataKey,
-            String configDataKeyChild,
-            String childAttribute
-    ) throws NullPointerException {
-        try {
-            return (String) Objects.requireNonNull(
-                    Objects.requireNonNull(
-                            configData.get(configDataKey)
-                    ).get(configDataKeyChild)
-            ).get(childAttribute);
-        } catch (NullPointerException e) {
-            Log.e(TAG, "getStringConfigAttribute - NullPointerException");
-            Log.e(TAG, Log.getStackTraceString(e));
-            return "";
-        }
-    }
-
-    /**
-     * Applies the per-id visibility values under {@code configData[configDataKey].visibility}.
-     * The terminal action (view vs menu item) is supplied by the caller.
-     */
-    public interface ConfigVisibilityApplier {
-        void apply(int resId, int visibility);
-    }
-
-    private static void applyVisibilityFromConfig(
-            Context context,
-            Map<String, Map<String, Map<String, ?>>> configData,
-            String configDataKey,
-            ConfigVisibilityApplier applier
-    ) {
-        if (configData == null) {
-            return;
-        }
-        Map<String, Map<String, ?>> element = configData.get(configDataKey);
-        if (element == null) {
-            return;
-        }
-        Map<String, ?> visibility = element.get("visibility");
-        if (visibility == null) {
-            return;
-        }
-        String packageName = Utils.pName(context);
-        for (String s : visibility.keySet()) {
-            Object value = visibility.get(s);
-            if (!(value instanceof Integer)) {
-                Log.w(TAG, "Ignoring non-integer visibility value for '" + s + "' in config");
-                continue;
-            }
-            @SuppressLint("DiscouragedApi") int resID = context.getResources().getIdentifier(s, "id", packageName);
-            applier.apply(resID, (Integer) value);
-        }
-    }
-
-    public static void setVisibilityForViewElementsViaConfig(
-            Context context,
-            Map<String, Map<String, Map<String, ?>>> configData,
-            String configDataKey,
-            View view
-    ) {
-        applyVisibilityFromConfig(context, configData, configDataKey, (resId, vis) -> {
-            View viewElement = view.findViewById(resId);
-            if (viewElement != null) {
-                viewElement.setVisibility(vis);
-            }
-        });
-    }
-
-    public static void setMenuItemVisibilityViaConfig(
-            Context context,
-            Map<String, Map<String, Map<String, ?>>> configData,
-            String configDataKey,
-            Menu menu
-    ) {
-        applyVisibilityFromConfig(context, configData, configDataKey, (resId, vis) -> {
-            MenuItem item = menu.findItem(resId);
-            if (item != null) {
-                item.setVisible(vis == View.VISIBLE);
-            }
-        });
-    }
-
-    @SuppressWarnings("rawtypes")
-    public static Class getConnectionSetupClass(Context context) {
-        String packageName = Utils.pName(context);
-        boolean custom = isCustom(context);
-        if (isOpaque(context)) {
-            return ConnectionSetupActivity.class;
-        } else if (isVnc(context)) {
-            if (custom) {
-                return CustomVnc.class;
-            } else {
-                return bVNC.class;
-            }
-        } else if (isRdp(context)) {
-            return aRDP.class;
-        } else if (isSpice(context)) {
-            return aSPICE.class;
-        } else {
-            throw new IllegalArgumentException("Could not find appropriate connection setup activity class for package " + packageName);
-        }
-    }
-
     /**
      * Opens the Default Connection Settings editor (the hidden per-connection
      * template that new and file-initiated connections are seeded from): the
-     * full connection editor on the INVISIBLE template row for clients other than
-     * Opaque, or ConnectionSetupActivity on DEFAULT_SETTINGS_FILE for Opaque.
+     * full connection editor on the INVISIBLE template row.
      */
     public static void openDefaultConnectionSettings(Context context) {
-        Intent intent = new Intent(context, getConnectionSetupClass(context));
+        Intent intent = new Intent(context, aSPICE.class);
         intent.putExtra("isNewConnection", false);
-        if (isOpaque(context)) {
-            intent.putExtra(Constants.OPAQUE_CONNECTION_TO_EDIT_INTENT_KEY,
-                    RemoteClientLibConstants.DEFAULT_SETTINGS_FILE);
-        } else {
-            ConnectionBean template = ConnectionBean.getDefaultConnectionTemplate(context);
-            intent.putExtra(Constants.CONNECTION_TO_EDIT_INTENT_KEY, template.getId());
-        }
+        ConnectionBean template = ConnectionBean.getDefaultConnectionTemplate(context);
+        intent.putExtra(Constants.CONNECTION_TO_EDIT_INTENT_KEY, template.getId());
         if (!(context instanceof Activity)) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }
@@ -460,46 +291,6 @@ public class Utils {
         String[] values = context.getResources().getStringArray(valuesArrayRes);
         int pos = spinner.getSelectedItemPosition();
         return (pos >= 0 && pos < values.length) ? values[pos] : current;
-    }
-
-    public static String getConnectionScheme(Context context) {
-        String scheme = "unsupported";
-        if (isVnc(context))
-            scheme = "vnc";
-        else if (isRdp(context))
-            scheme = "rdp";
-        else if (isSpice(context))
-            scheme = "spice";
-        return scheme;
-    }
-
-    public static int getDefaultPort(Context context) {
-        int port = Constants.DEFAULT_PROTOCOL_PORT;
-        if (context != null) {
-            if (isRdp(context))
-                port = Constants.DEFAULT_RDP_PORT;
-            else
-                port = Constants.DEFAULT_VNC_PORT;
-        }
-        return port;
-    }
-
-    public static String getDonationPackageName(Context ctx) {
-        return Utils.pName(ctx).replace("free", "");
-    }
-
-    public static String getDonationPackageLink(Context context) {
-        String donationPackageName = getDonationPackageName(context);
-        return "market://details?id=" + donationPackageName;
-    }
-
-    public static String getDonationOpaque() {
-        return "market://details?id=com.undatech.opaque";
-    }
-
-    public static String getDonationPackageUrl(Context context) {
-        String donationPackageName = getDonationPackageName(context);
-        return "https://play.google.com/store/apps/details?id=" + donationPackageName;
     }
 
     public static boolean isBlackBerry() {
@@ -637,24 +428,8 @@ public class Utils {
      * Creates a connection screen help dialog for each app.
      *
      */
-    public static Dialog createMainScreenDialog(Context context) {
-        int textId = R.string.main_screen_help_text;
-        return createDialog(context, textId);
-    }
-
-    /**
-     * Creates a connection screen help dialog for each app.
-     *
-     */
     public static void createConnectionScreenDialog(Context context) {
-        int textId = R.string.vnc_connection_screen_help_text;
-        if (Utils.isRdp(context))
-            textId = R.string.rdp_connection_screen_help_text;
-        else if (Utils.isSpice(context))
-            textId = R.string.spice_connection_screen_help_text;
-        else if (Utils.isOpaque(context))
-            textId = R.string.opaque_connection_screen_help_text;
-        createDialog(context, textId);
+        createDialog(context, R.string.spice_connection_screen_help_text);
     }
 
     public static Dialog createDialog(Context context, int textId) {
@@ -755,11 +530,7 @@ public class Utils {
 
     public static void justFinish(Context context) {
         Log.d(TAG, "justFinish");
-        if (isOpaque(context) || isSpice(context)) {
-            triggerRestart(context);
-        } else {
-            ((Activity) context).finish();
-        }
+        triggerRestart(context);
     }
 
     public static void triggerRestart(Context context) {
@@ -790,62 +561,16 @@ public class Utils {
         }
     }
 
-    public static void showRateAppDialog(Activity activity) {
-        ReviewManager manager = ReviewManagerFactory.create(activity);
-        Task<ReviewInfo> request = manager.requestReviewFlow();
-        request.addOnCompleteListener(task -> {
-            GoogleApiAvailability apiAvailability = GoogleApiAvailability.getInstance();
-            if (apiAvailability.isGooglePlayServicesAvailable(activity) == ConnectionResult.SUCCESS) {
-                if (task.isSuccessful()) {
-                    ReviewInfo reviewInfo = task.getResult();
-                    Task<Void> flow = manager.launchReviewFlow(activity, reviewInfo);
-                    flow.addOnCompleteListener(completedTask -> Log.d(TAG, "rateApp: Completed: " + completedTask.getResult()));
-                } else {
-                    Log.d(TAG, "rateApp: task is not successful");
-                }
-            }
-        });
-    }
-
     public static void setClipboard(Context context, String url) {
         ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         cm.setText(url);
     }
 
 
-    public static String getFileExtension(Context context) {
-        String extension = "vnc";
-        if (isRdp(context)) {
-            extension = "rdp";
-        } else if (isOpaque(context)) {
-            extension = "vv";
-        }
-        return extension;
-    }
-
     public static void showActionBarWithTitle(AppCompatActivity activity) {
         ActionBar bar = activity.getSupportActionBar();
         if (bar != null) {
             bar.setDisplayShowTitleEnabled(true);
-        }
-    }
-
-    /**
-     * Attempts to resolve the given address via NetBIOS and returns the IP string, or null on failure.
-     */
-    public static String resolveNetbiosAddress(String address) {
-        try {
-            NbtAddress nbtAddress = NbtAddress.getByName(address);
-            if (nbtAddress == null) {
-                Log.d(TAG, "NetBIOS returned null address");
-                return null;
-            }
-            String ip = nbtAddress.getHostAddress();
-            Log.d(TAG, "NetBIOS resolved address " + address + " -> " + ip);
-            return ip;
-        } catch (UnknownHostException e) {
-            Log.d(TAG, "NetBIOS failed to resolve address " + address);
-            return null;
         }
     }
 

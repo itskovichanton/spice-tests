@@ -121,13 +121,6 @@
         android:title="@string/enter_text"
         />
     <item
-        android:id="@+id/itemColorMode"
-        android:alphabeticShortcut="c"
-        android:icon="@android:drawable/ic_menu_preferences"
-        android:numericShortcut="3"
-        android:title="@string/color_mode"
-        />
-    <item
         android:id="@+id/itemCenterMouse"
         android:alphabeticShortcut="m"
         android:icon="@android:drawable/ic_menu_mylocation"

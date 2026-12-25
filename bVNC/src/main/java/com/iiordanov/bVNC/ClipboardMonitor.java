@@ -31,7 +31,7 @@ import java.util.TimerTask;
 
 /*
  * This is a TimerTask which checks the clipboard for changes, and if
- * a change is detected, sends the new contents to the VNC server.
+ * a change is detected, sends the new contents to the SPICE server.
  */
 
 public class ClipboardMonitor extends TimerTask {

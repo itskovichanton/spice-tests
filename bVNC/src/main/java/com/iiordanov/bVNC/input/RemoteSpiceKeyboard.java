@@ -236,19 +236,19 @@ public class RemoteSpiceKeyboard extends RemoteKeyboard {
             GeneralUtils.debugLog(debugLogging, TAG, "event is a mouse click");
             int button = meta.getMouseButtons();
             switch (button) {
-                case RemoteVncPointer.MOUSE_BUTTON_LEFT:
+                case MetaKeyBean.MOUSE_BUTTON_LEFT:
                     pointer.leftButtonDown(x, y, meta.getMetaFlags() | onScreenMetaState);
                     break;
-                case RemoteVncPointer.MOUSE_BUTTON_RIGHT:
+                case MetaKeyBean.MOUSE_BUTTON_RIGHT:
                     pointer.rightButtonDown(x, y, meta.getMetaFlags() | onScreenMetaState);
                     break;
-                case RemoteVncPointer.MOUSE_BUTTON_MIDDLE:
+                case MetaKeyBean.MOUSE_BUTTON_MIDDLE:
                     pointer.middleButtonDown(x, y, meta.getMetaFlags() | onScreenMetaState);
                     break;
-                case RemoteVncPointer.MOUSE_BUTTON_SCROLL_UP:
+                case MetaKeyBean.MOUSE_BUTTON_SCROLL_UP:
                     pointer.scrollUp(x, y, meta.getMetaFlags() | onScreenMetaState);
                     break;
-                case RemoteVncPointer.MOUSE_BUTTON_SCROLL_DOWN:
+                case MetaKeyBean.MOUSE_BUTTON_SCROLL_DOWN:
                     pointer.scrollDown(x, y, meta.getMetaFlags() | onScreenMetaState);
                     break;
             }

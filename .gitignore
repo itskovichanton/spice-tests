@@ -1,53 +1,21 @@
-docker/.env
 .settings
 bin
 gen
 dist
 *~
-freeRDPCore
 remoteClientLib/java/
-remoteClientLib/jni/java
-remoteClientLib/jni/libs/recipes/
-remoteClientLib/jni/libs/deps/
-remoteClientLib/jni/libs/cerbero/
-remoteClientLib/jni/libs/tar/
-remoteClientLib/jni/libs/CERBERO_BUILT_*
-remoteClientLib/jni/libs/FREERDP_BUILT
-remoteClientLib/jni/libs/android-ndk*
-remoteClientLib/jni/libs/cmake-*
-remoteClientLib/jni/libs/setuptools
 remoteClientLib/libs
-remoteClientLib/gst-build-*/
-remoteClientLib/jni/gst-build-*/
 remoteClientLib/debug/
 remoteClientLib/release/
 remoteClientLib/.cxx/
 remoteClientLib/src/main/jniLibs/
-*/libs/sqlcipher-javadoc.jar
-*/libs/sqlcipher.jar
-*/libs/*/libgstreamer_android.so
-*/libs/*/libspice.so
-*/libs/*/libsqlcipher.so
-*/libs/bc*
 remoteClientLib/src/main/assets/fontconfig/
 remoteClientLib/src/main/assets/ssl/
-remoteClientLib/jni/src/main/assets/fontconfig/
-remoteClientLib/jni/src/main/assets/ssl/
 bVNC/debug/
-bVNC/gst-build-armeabi-v7a/
-bVNC/gst-build-x86/
-bVNC/gst-build-arm64-v8a/
-bVNC/gst-build-x86_64/
 java/org/freedesktop/gstreamer/androidmedia/
-bVNC/libs/sqlcipher-javadoc.jar
-bVNC/libs/sqlcipher.jar
 bVNC/release/
 bVNC/src/main/assets/*
 !bVNC/src/main/assets/layouts/
-bVNC/src2/main/assets/fontconfig/
-bVNC/src2/main/assets/ssl/
-CustomVnc-app/src/main/AndroidManifest.xml.bakautocustom
-CustomVnc-app/src/main/res
 ### AndroidStudio ###
 
 # Built application files
@@ -134,26 +102,6 @@ obj/
 .idea/assetWizardSettings.xml
 .idea/deviceManager.xml
 
-Opaque/.idea/libraries/
-Opaque/.idea/workspace.xml
-Opaque/.idea/tasks.xml
-Opaque/.idea/.name
-Opaque/.idea/compiler.xml
-Opaque/.idea/copyright/profiles_settings.xml
-Opaque/.idea/encodings.xml
-Opaque/.idea/misc.xml
-Opaque/.idea/modules.xml
-Opaque/.idea/scopes/scope_settings.xml
-Opaque/.idea/dictionaries
-Opaque/.idea/vcs.xml
-Opaque/.idea/jsLibraryMappings.xml
-Opaque/.idea/datasources.xml
-Opaque/.idea/dataSources.ids
-Opaque/.idea/sqlDataSources.xml
-Opaque/.idea/dynamic.xml
-Opaque/.idea/uiDesigner.xml
-Opaque/.idea/caches
-Opaque/.idea/codeStyles
 
 # OS-specific files
 .DS_Store

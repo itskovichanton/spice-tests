@@ -119,8 +119,8 @@ public class ConnectionBean extends AbstractConnectionBean implements Comparable
         setCaCertPath("");
         setTlsPort(-1);
         setCertSubject("");
-        setColorModel(COLORMODEL.C24bit.nameString());
-        setPrefEncoding(RfbProto.EncodingTight);
+        setColorModel("C24bit");
+        setPrefEncoding(7);
         setScaleMode(scaling);
         setInputMode(inputMode);
         setUseDpadAsArrows(useDpadAsArrows);
@@ -248,11 +248,6 @@ public class ConnectionBean extends AbstractConnectionBean implements Comparable
     }
 
     @Override
-    public String saveCaToFile(Context context, String caCertData) {
-        return null;
-    }
-
-    @Override
     public void populateFromContentValues(ContentValues values) {
         Gen_populate(values);
     }
@@ -294,16 +289,6 @@ public class ConnectionBean extends AbstractConnectionBean implements Comparable
     }
 
     @Override
-    public String getConnectionTypeString() {
-        return "";
-    }
-
-    @Override
-    public void setConnectionTypeString(String connectionTypeString) {
-
-    }
-
-    @Override
     public String getConnectionConfigFile() {
         return this.connectionConfigFile;
     }
@@ -314,82 +299,13 @@ public class ConnectionBean extends AbstractConnectionBean implements Comparable
     }
 
     @Override
-    public String getHostname() {
-        return null;
-    }
-
-    @Override
-    public void setHostname(String hostname) {
-
-    }
-
-    @Override
-    public String getVmname() {
-        return null;
-    }
-
-    @Override
-    public void setVmname(String vmname) {
-
-    }
-
-    @Override
-    public String getOtpCode() {
-        return null;
-    }
-
-    @Override
-    public void setOtpCode(String otpCode) {
-    }
-
-    @Override
-    public boolean isRotationEnabled() {
-        return false;
-    }
-
-    @Override
-    public void setRotationEnabled(boolean rotationEnabled) {
-
-    }
-
-    @Override
     public boolean isRequestingNewDisplayResolution() {
         return true;
     }
 
     @Override
-    public void setRequestingNewDisplayResolution(boolean requestingNewDisplayResolution) {
-
-    }
-
-    @Override
     public boolean isAudioPlaybackEnabled() {
         return false;
-    }
-
-    @Override
-    public void setAudioPlaybackEnabled(boolean audioPlaybackEnabled) {
-
-    }
-
-    @Override
-    public boolean isUsingCustomOvirtCa() {
-        return false;
-    }
-
-    @Override
-    public void setUsingCustomOvirtCa(boolean useCustomCa) {
-
-    }
-
-    @Override
-    public boolean isSslStrict() {
-        return false;
-    }
-
-    @Override
-    public void setSslStrict(boolean sslStrict) {
-
     }
 
     @Override
@@ -399,26 +315,6 @@ public class ConnectionBean extends AbstractConnectionBean implements Comparable
 
     @Override
     public void setUsbEnabled(boolean usbEnabled) {
-
-    }
-
-    @Override
-    public String getOvirtCaFile() {
-        return null;
-    }
-
-    @Override
-    public void setOvirtCaFile(String ovirtCaFile) {
-
-    }
-
-    @Override
-    public String getOvirtCaData() {
-        return null;
-    }
-
-    @Override
-    public void setOvirtCaData(String ovirtCaData) {
 
     }
 
@@ -572,12 +468,12 @@ public class ConnectionBean extends AbstractConnectionBean implements Comparable
             result += getNickname() + ":";
         }
 
-        // If this is an VNC over SSH connection, add the SSH server:port in parentheses
+        // If this is a SPICE over SSH connection, add the SSH server:port in parentheses
         if (getConnectionType() == Constants.CONN_TYPE_SSH) {
             result += "(" + getSshServer() + ":" + getSshPort() + ")" + ":";
         }
 
-        // Add the VNC server and port.
+        // Add the SPICE server and port.
         result += getAddress() + ":" + getPort();
         return result;
     }

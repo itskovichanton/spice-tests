@@ -20,11 +20,8 @@
 
 package com.undatech.opaque;
 
-import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static com.iiordanov.bVNC.Constants.CONNECTION_TO_EDIT_INTENT_KEY;
-import static com.iiordanov.bVNC.Utils.createMainScreenDialog;
 import static com.iiordanov.bVNC.Utils.setClipboard;
-import static com.iiordanov.bVNC.Utils.startUriIntent;
 import static com.undatech.opaque.RemoteClientLibConstants.LAUNCH_CONNECTION_REQUEST_CODE;
 
 import android.app.Activity;
@@ -34,8 +31,6 @@ import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.content.SharedPreferences.Editor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
@@ -52,7 +47,6 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatImageButton;
-import androidx.core.view.MenuItemCompat;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
@@ -63,16 +57,13 @@ import com.iiordanov.bVNC.Constants;
 import com.iiordanov.bVNC.Database;
 import com.iiordanov.bVNC.ShortcutHelper;
 import com.iiordanov.bVNC.Utils;
+import com.iiordanov.bVNC.aSPICE;
 import com.iiordanov.bVNC.dialogs.DefaultSettingsBottomSheet;
 import com.iiordanov.bVNC.dialogs.DiscoveryBottomSheet;
 import com.iiordanov.bVNC.dialogs.GetTextFragment;
 import com.iiordanov.bVNC.dialogs.ImportExportDialog;
-import com.iiordanov.bVNC.dialogs.IntroTextDialog;
-import com.iiordanov.bVNC.dialogs.MorpheuslyBottomSheet;
 import com.iiordanov.bVNC.dialogs.NetworkDiscovery;
-import com.iiordanov.bVNC.dialogs.RateOrShareFragment;
 import com.iiordanov.permissions.BatteryOptimizationDisabler;
-import com.iiordanov.util.CustomClientConfigFileReader;
 import com.iiordanov.util.MasterPasswordDelegate;
 import com.undatech.opaque.util.ConnectionLoader;
 import com.undatech.opaque.util.FileUtils;
@@ -91,7 +82,6 @@ import java.util.Map;
 public class ConnectionGridActivity extends AppCompatActivity implements GetTextFragment.OnFragmentDismissedListener {
     private static final String TAG = "ConnectionGridActivity";
     protected Database database;
-    protected boolean isStarting = true;
     FragmentManager fragmentManager = getSupportFragmentManager();
     GetTextFragment getPassword = null;
     GetTextFragment getNewPassword = null;
@@ -122,7 +112,6 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
 
     private SortOrder sortOrder = SortOrder.NONE;
 
-    private final RateOrShareFragment rateOrShareFragment = new RateOrShareFragment();
     private boolean showMasterPasswordDialog = true;
 
     @Override
@@ -190,7 +179,6 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
                     R.string.master_password_set_error, null, null, null, false);
         }
         FileUtils.logFilesInPrivateStorage(this);
-        FileUtils.deletePrivateFileIfExisting(this, ".config/freerdp/licenses");
         addNewConnection = findViewById(R.id.addNewConnection);
         addNewConnection.setOnClickListener(v -> addNewConnection());
         popUpMenuButton = findViewById(R.id.popUpMenuButton);
@@ -206,8 +194,7 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
     }
 
     private ConnectionLoader getConnectionLoader(Context context) {
-        boolean connectionsInSharedPrefs = Utils.isOpaque(context);
-        return new ConnectionLoader(appContext, connectionsInSharedPrefs);
+        return new ConnectionLoader(appContext);
     }
 
     private void createAndSetLabeledImageAdapterAndNumberOfColumns() {
@@ -279,46 +266,32 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
         } catch (ActivityNotFoundException | SecurityException e) {
             Log.e(TAG, "Error launching connection: " + e);
             Snackbar.make(gridView, R.string.no_application_to_handle_vpn, Snackbar.LENGTH_LONG).show();
-            startUriIntent(this, "market://search?q=pub:\"Morpheusly\"");
         }
     }
 
     private void editConnection(View v) {
         Log.d(TAG, "editConnection - Modifying an existing connection");
         String runtimeId = ((TextView) v.findViewById(R.id.grid_item_id)).getText().toString();
-        Intent intent = new Intent(ConnectionGridActivity.this, Utils.getConnectionSetupClass(this));
+        Intent intent = new Intent(ConnectionGridActivity.this, aSPICE.class);
         intent.putExtra("isNewConnection", false);
-        if (Utils.isOpaque(this)) {
-            editOpaqueConnection(intent, runtimeId);
-        } else {
-            editConnection(intent, runtimeId);
-        }
+        editConnection(intent, runtimeId);
         startActivity(intent);
     }
 
     private void editConnection(Intent intent, String runtimeId) {
         Connection connection = getConnectionLoader(this).getConnectionsById().get(runtimeId);
         if (connection != null) {
-            Log.d(TAG, "editConnection - Editing non-Opaque connection with ID: " + connection.getId());
+            Log.d(TAG, "editConnection - Editing connection with ID: " + connection.getId());
             intent.putExtra(CONNECTION_TO_EDIT_INTENT_KEY, connection.getId());
         }
     }
 
-    private void editOpaqueConnection(Intent intent, String runtimeId) {
-        Connection connection = getConnectionLoader(this).getConnectionsById().get(runtimeId);
-        if (connection != null) {
-            Log.d(TAG, "editConnection - Editing Opaque with file: " + connection.getFilename());
-            intent.putExtra(Constants.OPAQUE_CONNECTION_TO_EDIT_INTENT_KEY, connection.getFilename());
-        }
-    }
-
     /**
-     * A direct-launch shortcut bypasses the connection list, so it is only offered when the
-     * launch URI scheme is supported (non-Opaque) and Master Password is not protecting the
-     * connections.
+     * A direct-launch shortcut bypasses the connection list, so it is only offered when
+     * Master Password is not protecting the connections.
      */
     private boolean shortcutCreationSupported() {
-        return !Utils.isOpaque(this) && !ShortcutHelper.isMasterPasswordEnabled(this);
+        return !ShortcutHelper.isMasterPasswordEnabled(this);
     }
 
     private void createShortcut(View v) {
@@ -341,40 +314,11 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
         Utils.showYesNoPrompt(this, getString(R.string.delete_connection) + "?", getString(R.string.delete_connection) + " " + gridItemText + " ?",
                 (dialog, i) -> {
                     ConnectionLoader connectionLoader = getConnectionLoader(ConnectionGridActivity.this);
-                    if (Utils.isOpaque(ConnectionGridActivity.this)) {
-
-                        StringBuilder newListOfConnections = new StringBuilder();
-
-                        SharedPreferences sp = appContext.getSharedPreferences("generalSettings", Context.MODE_PRIVATE);
-                        String currentConnectionsStr = sp.getString("connections", null);
-
-                        ConnectionSettings cs = (ConnectionSettings) connectionLoader.getConnectionsById().get(runtimeId);
-                        String[] currentConnections = {};
-                        if (currentConnectionsStr != null) {
-                            currentConnections = currentConnectionsStr.split(" ");
-                        }
-                        for (String connection : currentConnections) {
-                            if (cs != null && !connection.equals(cs.getFilename())) {
-                                newListOfConnections.append(" ").append(connection);
-                            }
-                        }
-                        Log.d(TAG, "Deleted connection, current list: " + newListOfConnections);
-                        Editor editor = sp.edit();
-                        editor.putString("connections", newListOfConnections.toString().trim());
-                        editor.apply();
-                        File toDelete;
-                        if (cs != null) {
-                            toDelete = new File(getFilesDir() + "/" + cs.getFilename() + ".png");
-                            boolean deleted = toDelete.delete();
-                            Log.d(TAG, "Successfully deleted connection: " + deleted);
-                        }
-                    } else {
-                        ConnectionBean conn = (ConnectionBean) connectionLoader.getConnectionsById().get(runtimeId);
-                        if (conn != null) {
-                            conn.Gen_delete(database.getWritableDatabase());
-                        }
-                        database.close();
+                    ConnectionBean conn = (ConnectionBean) connectionLoader.getConnectionsById().get(runtimeId);
+                    if (conn != null) {
+                        conn.Gen_delete(database.getWritableDatabase());
                     }
+                    database.close();
                     onResume();
                 }, null);
     }
@@ -383,18 +327,14 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
     public void onResume() {
         super.onResume();
         Log.i(TAG, "onResume of version " + Utils.getVersionAndCode(this));
-        showMasterPasswordDialogOrConnections(true);
-        isStarting = false;
+        showMasterPasswordDialogOrConnections();
     }
 
-    private void showMasterPasswordDialogOrConnections(boolean showIntroText) {
+    private void showMasterPasswordDialogOrConnections() {
         if (showMasterPasswordDialog && Utils.querySharedPreferenceBoolean(this, Constants.masterPasswordEnabledTag)) {
             showGetTextFragment(getPassword);
         } else {
             loadSavedConnections();
-            if (showIntroText) {
-                IntroTextDialog.showIntroTextIfNecessary(this, database, Utils.isFree(this) && isStarting, false);
-            }
         }
     }
 
@@ -411,7 +351,7 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
     protected void onResumeFragments() {
         Log.i(TAG, "onResumeFragments called");
         super.onResumeFragments();
-        showMasterPasswordDialogOrConnections(false);
+        showMasterPasswordDialogOrConnections();
     }
 
     private void loadSavedConnections() {
@@ -423,7 +363,7 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
      */
     public void addNewConnection() {
         DiscoveryBottomSheet sheet = DiscoveryBottomSheet.newInstance(
-                NetworkDiscovery.serviceTypeForApp(this),
+                NetworkDiscovery.SERVICE_TYPE_SPICE,
                 new DiscoveryBottomSheet.Callback() {
                     @Override
                     public void onServerSelected(NetworkDiscovery.DiscoveredServer server) {
@@ -446,7 +386,7 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
 
     private void launchConnectionSetup(String address, int port, String nickname) {
         Intent intent = new Intent(ConnectionGridActivity.this,
-                Utils.getConnectionSetupClass(this));
+                aSPICE.class);
         intent.putExtra("isNewConnection", true);
         if (address != null) intent.putExtra(Constants.PREFILL_ADDRESS, address);
         if (port >= 0) intent.putExtra(Constants.PREFILL_PORT, port);
@@ -525,38 +465,12 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
         popupMenu.show();
     }
 
-    /**
-     * Linked with android:onClick to share or rate action bar item.
-     *
-     */
-    public void rateOrShare(MenuItem menuItem) {
-        Log.d(TAG, "rateOrShare selected.");
-        if (!rateOrShareFragment.isVisible()) {
-            rateOrShareFragment.show(fragmentManager, "");
-        }
-    }
-
-    public void openMorpheusly(MenuItem menuItem) {
-        MorpheuslyBottomSheet.newInstance().show(getSupportFragmentManager(), "morpheusly");
-    }
-
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         MenuInflater inflater = getMenuInflater();
         inflater.inflate(R.menu.grid_view_activity_actions, menu);
         MenuItem actionMasterPassword = menu.findItem(R.id.actionMasterPassword);
         actionMasterPassword.setChecked(Utils.querySharedPreferenceBoolean(this, Constants.masterPasswordEnabledTag));
-        // The Morpheusly icon is multicolour; suppress AppCompat's default
-        // textColorPrimary tint so the brand blue/light-blue palette is preserved.
-        MenuItem morpheusly = menu.findItem(R.id.actionMorpheusly);
-        if (morpheusly != null) {
-            MenuItemCompat.setIconTintList(morpheusly, null);
-        }
-        CustomClientConfigFileReader configReader = App.getConfigFileReader();
-        if (configReader != null) {
-            Utils.setMenuItemVisibilityViaConfig(
-                    this, configReader.getConfigData(), "connectionGridActivity", menu);
-        }
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -579,18 +493,13 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
                         Uri uri = data.getData();
                         ContentResolver resolver = getContentResolver();
 
-                        boolean connectionsInSharedPrefs = Utils.isOpaque(this);
                         InputStream in = FileUtils.getInputStreamFromUri(resolver, uri);
                         if (in == null) {
                             CharSequence error = getString(R.string.error) + ": " + uri;
                             Snackbar.make(gridView, error, Snackbar.LENGTH_LONG).show();
                             break;
                         }
-                        if (connectionsInSharedPrefs) {
-                            ConnectionSettings.importSettingsFromJsonToSharedPrefs(in, this);
-                        } else {
-                            Utils.importSettingsFromXml(in, database.getWritableDatabase());
-                        }
+                        Utils.importSettingsFromXml(in, database.getWritableDatabase());
                         recreate();
                     } else {
                         Log.e(TAG, "File uri not found, not importing settings");
@@ -604,13 +513,8 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
                     if (data != null && data.getData() != null) {
                         ContentResolver resolver = getContentResolver();
 
-                        boolean connectionsInSharedPrefs = Utils.isOpaque(this);
                         OutputStream out = FileUtils.getOutputStreamFromUri(resolver, data.getData());
-                        if (connectionsInSharedPrefs) {
-                            ConnectionSettings.exportSettingsFromSharedPrefsToJson(out, this);
-                        } else {
-                            Utils.exportSettingsToXml(out, database.getReadableDatabase());
-                        }
+                        Utils.exportSettingsToXml(out, database.getReadableDatabase());
                     } else {
                         Log.e(TAG, "File uri not found, not exporting settings");
                     }
@@ -627,8 +531,7 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
     @Override
     protected Dialog onCreateDialog(int id) {
         if (id == R.layout.importexport) {
-            boolean connectionsInSharedPrefs = Utils.isOpaque(this);
-            return new ImportExportDialog(this, database, connectionsInSharedPrefs);
+            return new ImportExportDialog(this);
         }
         return null;
     }
@@ -650,7 +553,7 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
     public void toggleMasterPassword(MenuItem menuItem) {
         Log.i(TAG, "toggleMasterPassword");
         if (Utils.isFree(this)) {
-            IntroTextDialog.showIntroTextIfNecessary(this, database, true, true);
+            Snackbar.make(gridView, R.string.pro_feature_generic, Snackbar.LENGTH_LONG).show();
         } else {
             togglingMasterPassword = true;
             if (Utils.querySharedPreferenceBoolean(this, Constants.masterPasswordEnabledTag)) {
@@ -719,56 +622,4 @@ public class ConnectionGridActivity extends AppCompatActivity implements GetText
         }
     }
 
-    public void showMainScreenHelp(View item) {
-        Log.d(TAG, "showMainScreenHelp: Showing main screen help.");
-        createMainScreenDialog(this);
-    }
-
-    public void showSupportForum(View item) {
-        startUriIntent(this, "https://groups.google.com/forum/#!forum/bvnc-ardp-aspice-opaque-remote-desktop-clients");
-    }
-
-    public void emailUs(View item) {
-        final Intent selectorIntent = new Intent(Intent.ACTION_SENDTO);
-        selectorIntent.setData(Uri.parse("mailto:"));
-        final Intent emailIntent = new Intent(Intent.ACTION_SEND);
-        String packageName = Utils.pName(App.getContext());
-        String versionAndBuild = Utils.getVersionAndCode(App.getContext());
-        emailIntent.putExtra(Intent.EXTRA_EMAIL, new String[]{"support@morpheusly.com"});
-        emailIntent.putExtra(
-                Intent.EXTRA_SUBJECT,
-                String.format("Help with: %s, version: %s", packageName, versionAndBuild)
-        );
-        emailIntent.addFlags(FLAG_ACTIVITY_NEW_TASK);
-        emailIntent.setSelector(selectorIntent);
-        Utils.startActivityIfActivityFound(emailIntent);
-    }
-
-    public void reportBug(View item) {
-        startUriIntent(this, "https://github.com/iiordanov/remote-desktop-clients/issues");
-    }
-
-    public void rateApp(View item) {
-        Log.d(TAG, "rateApp: Showing rate app functionality");
-        Utils.showRateAppDialog(this);
-    }
-
-    public void shareApp(View item) {
-        Log.d(TAG, "shareApp: Copying app link to clipboard");
-        String url = Utils.getDonationPackageUrl(this);
-        setClipboard(this, url);
-        Snackbar.make(gridView, R.string.share_app_toast, Snackbar.LENGTH_LONG).show();
-    }
-
-    public void donateToProject(View item) {
-        startUriIntent(this, Utils.getDonationPackageLink(this));
-    }
-
-    public void moreApps(View item) {
-        startUriIntent(this, "market://search?q=pub:\"Iordan Iordanov (Undatech)\"");
-    }
-
-    public void previousVersions(View item) {
-        startUriIntent(this, "https://github.com/iiordanov/remote-desktop-clients/releases");
-    }
 }

@@ -15,17 +15,11 @@ class IntentHelper {
         connectionLoader: ConnectionLoader, runtimeId: String, appContext: Context, packageContext: Context
     ): Intent {
         var intent = getIntentForRemoteCanvasActivity(packageContext)
-        if (Utils.isOpaque(packageContext)) {
-            val cs = connectionLoader.connectionsById[runtimeId] as ConnectionSettings
-            cs.loadFromSharedPreferences(appContext)
-            intent.putExtra(Constants.opaqueConnectionSettingsClassPath, cs)
+        val conn = connectionLoader.connectionsById[runtimeId] as ConnectionBean
+        if (conn.requiresVpn) {
+            intent = getUriIntentForVpnClient(conn)
         } else {
-            val conn = connectionLoader.connectionsById[runtimeId] as ConnectionBean
-            if (conn.requiresVpn) {
-                intent = getUriIntentForVpnClient(packageContext, conn)
-            } else {
-                intent.putExtra(Utils.getConnectionString(appContext), conn.Gen_getValues())
-            }
+            intent.putExtra(Utils.getConnectionString(appContext), conn.Gen_getValues())
         }
         return intent
     }
@@ -33,35 +27,21 @@ class IntentHelper {
     private fun getIntentForRemoteCanvasActivity(packageContext: Context) =
         Intent(packageContext, GeneralUtils.getClassByName(Constants.remoteCanvasActivityClassPath))
 
-    private fun getUriIntentForVpnClient(
-        packageContext: Context, conn: ConnectionBean
-    ): Intent {
-        val tunneledProtocol = getProtocol(packageContext)
+    private fun getUriIntentForVpnClient(conn: ConnectionBean): Intent {
         return Intent(
             Intent.ACTION_VIEW
         ).setData(
-            getUri(conn, tunneledProtocol)
+            getUri(conn)
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 
-    private fun getProtocol(packageContext: Context): String {
-        var protocol = "VNC"
-        if (Utils.isRdp(packageContext)) {
-            protocol = "RDP"
-        } else if (Utils.isSpice(packageContext)) {
-            protocol = "SPICE"
-        }
-        return protocol
-    }
-
-    private fun getUri(conn: ConnectionBean, tunneledProtocol: String): Uri? = Uri.parse(
+    private fun getUri(conn: ConnectionBean): Uri? = Uri.parse(
         String.format(
-            "%s://%s:%s/tunnel?tunnelAction=start&remotePort=%s&tunneledProtocol=%s&externalId=%s",
+            "%s://%s:%s/tunnel?tunnelAction=start&remotePort=%s&tunneledProtocol=SPICE&externalId=%s",
             conn.vpnUriScheme,
             conn.address,
             conn.port,
             conn.port,
-            tunneledProtocol,
             conn.externalId
         )
     )

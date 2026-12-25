@@ -24,9 +24,6 @@ import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.util.Log;
 
-import com.iiordanov.bVNC.Constants;
-import com.iiordanov.bVNC.Utils;
-
 import java.util.ArrayDeque;
 import java.util.Queue;
 
@@ -35,10 +32,7 @@ import java.util.Queue;
  * Queues resolve requests since NsdManager only handles one resolution at a time.
  */
 public class NetworkDiscovery {
-    public static final String SERVICE_TYPE_VNC = "_rfb._tcp.";
-    public static final String SERVICE_TYPE_RDP = "_rdp._tcp.";
     public static final String SERVICE_TYPE_SPICE = "_spice._tcp.";
-    public static final String SERVICE_TYPE_WEB = "_http._tcp.";
     private static final String TAG = "NetworkDiscovery";
     private final NsdManager nsdManager;
     private final String serviceType;
@@ -52,29 +46,6 @@ public class NetworkDiscovery {
         this.nsdManager = (NsdManager) context.getSystemService(Context.NSD_SERVICE);
         this.serviceType = serviceType;
         this.listener = listener;
-    }
-
-    /**
-     * Returns the mDNS service type for the current app, or null if mDNS discovery is not used.
-     * Only VNC uses mDNS; other protocols rely on port scanning.
-     */
-    public static String serviceTypeForApp(Context context) {
-        if (Utils.isVnc(context)) return SERVICE_TYPE_VNC;
-        if (Utils.isRdp(context)) return SERVICE_TYPE_RDP;
-        if (Utils.isSpice(context)) return SERVICE_TYPE_SPICE;
-        if (Utils.isOpaque(context)) return SERVICE_TYPE_WEB;
-        return null;
-    }
-
-    /**
-     * Returns the TCP ports to scan for servers on the local network for the current app.
-     */
-    public static int[] portsForApp(Context context) {
-        if (Utils.isVnc(context)) return Constants.PORT_SCAN_VNC;
-        if (Utils.isRdp(context)) return Constants.PORT_SCAN_RDP;
-        if (Utils.isSpice(context)) return Constants.PORT_SCAN_SPICE;
-        if (Utils.isOpaque(context)) return Constants.PORT_SCAN_OPAQUE;
-        return Constants.PORT_SCAN_VNC;
     }
 
     public void start() {

@@ -44,7 +44,6 @@ import com.undatech.opaque.util.UsbDeviceManager;
 
 import org.freedesktop.gstreamer.GStreamer;
 
-import java.util.ArrayList;
 import java.util.Objects;
 
 public class SpiceCommunicator extends RfbConnectable {
@@ -133,7 +132,6 @@ public class SpiceCommunicator extends RfbConnectable {
     private int resolutionRequests = -1;
     private final boolean debugLogging;
     private final Viewable canvas;
-    private ArrayList<String> vmNames = null;
     private boolean isRequestingNewDisplayResolution;
     private final boolean usbEnabled;
 
@@ -210,23 +208,16 @@ public class SpiceCommunicator extends RfbConnectable {
         myself.handler.sendMessage(m);
     }
 
+    // LaunchVncViewer and AddVm are not used, but the prebuilt libspice looks them up by name.
     @SuppressWarnings("unused")
     public static void LaunchVncViewer(String address, String port, String password) {
-        Log.d(TAG, "LaunchVncViewer called");
-        Bundle b = new Bundle();
-        b.putString("address", address);
-        b.putString("port", port);
-        b.putString("password", password);
-        Message msg = new Message();
-        msg.what = RemoteClientLibConstants.LAUNCH_VNC_VIEWER;
-        msg.setData(b);
-        myself.handler.sendMessage(msg);
+        Log.e(TAG, "The server offers this session over VNC, which is not supported");
+        sendMessage(RemoteClientLibConstants.SPICE_CONNECT_FAILURE);
     }
 
     @SuppressWarnings("unused")
     private static void AddVm(String vmname) {
-        Log.d(TAG, "Adding VM: " + vmname + "to list of VMs");
-        myself.vmNames.add(vmname);
+        Log.d(TAG, "Ignoring oVirt VM: " + vmname);
     }
 
     @SuppressWarnings("unused")
@@ -278,17 +269,6 @@ public class SpiceCommunicator extends RfbConnectable {
         myself.remoteClipboardChanged(data);
     }
 
-    public native int CreateOvirtSession(
-            String uri,
-            String user,
-            String password,
-            String sslCaFile,
-            boolean sound,
-            boolean sslStrict,
-            String ssoToken,
-            boolean onlyFetchVmNames
-    );
-
     public native int StartSessionFromVvFile(String fileName, boolean sound);
 
     public native int SpiceClientConnect(String ip,
@@ -316,10 +296,6 @@ public class SpiceCommunicator extends RfbConnectable {
 
     public native void SpiceClientCutText(String text);
 
-    public ArrayList<String> getVmNames() {
-        return vmNames;
-    }
-
     /**
      * Launches a new thread which performs a plain SPICE connection.
      */
@@ -330,54 +306,11 @@ public class SpiceCommunicator extends RfbConnectable {
     }
 
     /**
-     * Launches a new thread which performs an oVirt/RHEV session connection
-     */
-    public void connectOvirt(
-            String ip,
-            String vmname,
-            String user,
-            String password,
-            String sslCaFile,
-            boolean sound,
-            boolean sslStrict,
-            String ssoToken
-    ) {
-        boolean tokenNull = ssoToken == null;
-        Log.d(TAG, "connectOvirt: " + ip + ", " + vmname + ", " + user + ", tokenNull: " + tokenNull);
-        thread = new OvirtThread(ip, vmname, user, password, sslCaFile, sound, sslStrict, ssoToken);
-        thread.start();
-    }
-
-    /**
-     * Connects to an oVirt/RHEV server to fetch the names of all VMs available to the specified user.
+     * Starts the session described by a virt-viewer (.vv) file.
      */
     public int startSessionFromVvFile(String vvFileName, boolean sound) {
         Log.d(TAG, "Starting connection from vv file: " + vvFileName);
         return StartSessionFromVvFile(vvFileName, sound);
-    }
-
-    /**
-     * Connects to an oVirt/RHEV server to fetch the names of all VMs available to the specified user.
-     */
-    public int fetchOvirtVmNames(
-            String ip,
-            String user,
-            String password,
-            String sslCaFile,
-            boolean sslStrict,
-            String ssoToken
-    ) {
-        vmNames = new ArrayList<>();
-        return CreateOvirtSession(
-                "https://" + ip + "/",
-                user,
-                password,
-                sslCaFile,
-                false,
-                sslStrict,
-                ssoToken,
-                true
-        );
     }
 
     public void disconnect() {
@@ -436,11 +369,6 @@ public class SpiceCommunicator extends RfbConnectable {
         return isInNormalProtocol;
     }
 
-    public String getEncoding() {
-        // TODO Auto-generated method stub
-        return "";
-    }
-
     @Override
     public synchronized void writePointerEvent(int x, int y, int metaState, int pointerMask, boolean rel) {
         this.metaState = metaState;
@@ -481,14 +409,6 @@ public class SpiceCommunicator extends RfbConnectable {
         }
     }
 
-    public void writeSetPixelFormat(int bitsPerPixel, int depth,
-                                    boolean bigEndian, boolean trueColour, int redMax, int greenMax,
-                                    int blueMax, int redShift, int greenShift, int blueShift,
-                                    boolean fGreyScale) {
-        // TODO Auto-generated method stub
-
-    }
-
     public void writeFramebufferUpdateRequest(int x, int y, int w, int h, boolean b) {
         // TODO Auto-generated method stub
     }
@@ -497,16 +417,6 @@ public class SpiceCommunicator extends RfbConnectable {
         disconnect();
     }
 
-    @Override
-    public boolean isCertificateAccepted() {
-        // TODO Auto-generated method stub
-        return false;
-    }
-
-    @Override
-    public void setCertificateAccepted(boolean certificateAccepted) {
-        // TODO Auto-generated method stub
-    }
     /* END Callbacks from jni and corresponding non-static methods */
 
     public void requestResolution(int width, int height) {
@@ -602,48 +512,4 @@ public class SpiceCommunicator extends RfbConnectable {
         }
     }
 
-    class OvirtThread extends Thread {
-        boolean sound, sslStrict;
-        final private String ip, vmname, user, password, sslCaFile, ssoToken;
-
-        public OvirtThread(
-                String ip,
-                String vmname,
-                String user,
-                String password,
-                String sslCaFile,
-                boolean sound,
-                boolean sslStrict,
-                String ssoToken
-        ) {
-            this.ip = ip;
-            this.vmname = vmname;
-            this.user = user;
-            this.password = password;
-            this.sslCaFile = sslCaFile;
-            this.sound = sound;
-            this.sslStrict = sslStrict;
-            this.ssoToken = ssoToken;
-        }
-
-        public void run() {
-            CreateOvirtSession(
-                    "ovirt://" + ip + "/" + vmname,
-                    user,
-                    password,
-                    sslCaFile,
-                    sound,
-                    sslStrict,
-                    ssoToken,
-                    false
-            );
-            Log.d(TAG, "CreateOvirtSession returned.");
-
-            // If we've exited CreateOvirtSession, the connection is certainly
-            // interrupted or was never established.
-            if (handler != null) {
-                handler.sendEmptyMessage(RemoteClientLibConstants.SPICE_CONNECT_FAILURE);
-            }
-        }
-    }
 }

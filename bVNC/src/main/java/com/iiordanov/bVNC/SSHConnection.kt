@@ -33,16 +33,13 @@ import com.iiordanov.pubkeygenerator.PubkeyUtils
 import com.trilead.ssh2.ConnectionInfo
 import com.trilead.ssh2.InteractiveCallback
 import com.trilead.ssh2.KnownHosts
-import com.trilead.ssh2.Session
 import com.undatech.opaque.Connection
 import com.undatech.opaque.MessageDialogs
 import com.undatech.opaque.RemoteClientLibConstants
 import com.undatech.remoteClientUi.R
-import java.io.BufferedInputStream
-import java.io.BufferedOutputStream
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.InetSocketAddress
+import java.security.MessageDigest
 import java.security.KeyPair
 import java.security.PrivateKey
 import java.security.PublicKey
@@ -62,7 +59,6 @@ class SSHConnection(
     private var connectionInfo: ConnectionInfo? = null
     var serverHostKey: String? = null
         private set
-    private var session: Session? = null
     private val passwordAuth = false
     private val keyboardInteractiveAuth = false
     private val pubKeyAuth = false
@@ -74,7 +70,6 @@ class SSHConnection(
     private val host: String
     private var user: String
     private var password: String
-    private val vncpassword: String
     private var passphrase: String
     private val savedServerHostKey: String
     private val idHashAlg: Int
@@ -86,18 +81,6 @@ class SSHConnection(
     private val sshPort: Int
     private val usePubKey: Boolean
     private val sshPrivKey: String
-    private val useSshRemoteCommand: Boolean
-    private val sshRemoteCommandType: Int
-    private val sshRemoteCommandTimeout = 0
-    private val sshRemoteCommand: String
-    private var remoteStdout: BufferedInputStream? = null
-    private var remoteStderr: BufferedInputStream? = null
-    private var remoteStdin: BufferedOutputStream? = null
-    private val autoXEnabled: Boolean
-    private val autoXType: Int
-    private val autoXCommand: String
-    private val autoXUnixpw: Boolean
-    private val autoXRandFileNm: String
     private val context: Context
     private val handler: Handler
     private var sshPasswordAuthAttempts = 0
@@ -114,22 +97,13 @@ class SSHConnection(
         sshPort = conn.sshPort
         user = conn.sshUser
         password = conn.sshPassword
-        vncpassword = conn.password
         passphrase = conn.sshPassPhrase
         savedServerHostKey = conn.sshHostKey
         idHashAlg = conn.idHashAlgorithm
         savedIdHash = conn.idHash
         usePubKey = conn.useSshPubKey
         sshPrivKey = conn.sshPrivKey
-        useSshRemoteCommand = conn.useSshRemoteCommand
-        sshRemoteCommandType = conn.sshRemoteCommandType
-        sshRemoteCommand = conn.sshRemoteCommand
-        autoXEnabled = conn.autoXEnabled
-        autoXType = conn.autoXType
-        autoXCommand = conn.autoXCommand
-        autoXUnixpw = conn.autoXUnixpw
         connection = com.trilead.ssh2.Connection(host, sshPort)
-        autoXRandFileNm = conn.autoXRandFileNm
         context = cntxt
         userInputLatch = CountDownLatch(1)
         verificationCode = String()
@@ -210,8 +184,6 @@ class SSHConnection(
     /**
      * Initializes the SSH Tunnel
      *
-     * @return -1 if the target port was not determined, and the port obtained from x11vnc if it was
-     * determined with AutoX.
      * @throws Exception
      */
     @Throws(Exception::class)
@@ -230,60 +202,6 @@ class SSHConnection(
         } else {
             authenticateViaPubKey()
         }
-    }
-
-    /**
-     * Sets up AutoX
-     *
-     * @return -1 if the target port was not determined, and the port obtained from x11vnc if it was
-     * determined with AutoX.
-     * @throws Exception
-     */
-    fun setupAutoX(): Int {
-        var port1 = -1
-        var tries = 0
-        while (port1 < 0 && tries < MAXTRIES) {
-            // If we're not using unix credentials, protect access with a temporary password file.
-            if (!autoXUnixpw) {
-                writeStringToRemoteCommand(
-                    vncpassword, Constants.AUTO_X_CREATE_PASSWDFILE +
-                            Constants.AUTO_X_PWFILEBASENAME + autoXRandFileNm +
-                            Constants.AUTO_X_SYNC
-                )
-            }
-            // Execute AutoX command.
-            execRemoteCommand(autoXCommand, 1)
-
-            // If we are looking for the greeter, we give the password to sudo's stdin.
-            if (autoXType == Constants.AUTOX_SELECT_SUDO_FIND) writeStringToStdin(
-                """
-        $password
-        
-        """.trimIndent()
-            )
-
-            // Try to find PORT=
-            port1 = parseRemoteStdoutForPort()
-            if (port1 < 0) {
-                session!!.close()
-                tries++
-                // Wait a little for x11vnc to recover.
-                if (tries < MAXTRIES) try {
-                    Thread.sleep((tries * 3500).toLong())
-                } catch (e1: InterruptedException) {
-                }
-            }
-        }
-        if (port1 < 0) {
-            throw Exception(
-                """${context.getString(R.string.error_ssh_x11vnc_no_port_failure)}  
-    
-    ${context.getString(R.string.error)}:  
-    
-    ${bufferedInputStreamToString(remoteStderr)}"""
-            )
-        }
-        return port1
     }
 
     private fun authenticateViaPubKey() {
@@ -429,7 +347,7 @@ class SSHConnection(
         // first check data against URI hash
         try {
             val rawKey = connectionInfo!!.serverHostKey
-            val isValid = SecureTunnel.isSignatureEqual(idHashAlg, savedIdHash, rawKey)
+            val isValid = isSignatureEqual(idHashAlg, savedIdHash, rawKey)
             if (isValid) {
                 Log.i(TAG, "Validated against provided hash.")
                 return true
@@ -444,6 +362,22 @@ class SSHConnection(
                 Base64.DEFAULT
             )
         )
+    }
+
+    /**
+     * Checks the digest of the host key against the expected colon-separated hex digest.
+     */
+    private fun isSignatureEqual(hashAlgorithm: Int, expectedSignature: String?, data: ByteArray): Boolean {
+        val expected = expectedSignature?.trim()
+        if (expected.isNullOrEmpty()) return false
+        val algorithm = when (hashAlgorithm) {
+            Constants.ID_HASH_MD5 -> "MD5"
+            Constants.ID_HASH_SHA1 -> "SHA-1"
+            Constants.ID_HASH_SHA256 -> "SHA-256"
+            else -> throw IllegalArgumentException("Unsupported hash algorithm.")
+        }
+        val digest = MessageDigest.getInstance(algorithm).digest(data)
+        return Utils.toHexString(digest).trim().equals(expected, ignoreCase = true)
     }
 
     /**
@@ -568,147 +502,7 @@ class SSHConnection(
         return -1
     }
 
-    /**
-     * Executes a remote command, and waits a certain amount of time.
-     *
-     * @param command    - the command to execute.
-     * @param secTimeout - amount of time in seconds to wait afterward.
-     * @throws Exception
-     */
-    @Throws(Exception::class)
-    private fun execRemoteCommand(command: String, secTimeout: Int) {
-        Log.i(TAG, "Executing remote command: $command")
-        try {
-            session = connection.openSession()
-            session?.execCommand(command)
-            remoteStdout = BufferedInputStream(session?.stdout)
-            remoteStderr = BufferedInputStream(session?.stderr)
-            remoteStdin = BufferedOutputStream(session?.stdin)
-            Thread.sleep((secTimeout * 1000).toLong())
-        } catch (e: Exception) {
-            e.printStackTrace()
-            throw Exception(
-                """${context.getString(R.string.error_ssh_could_not_exec_command)}  
-
-${context.getString(R.string.error)}:  
-
-${bufferedInputStreamToString(remoteStderr)}"""
-            )
-        }
-    }
-
-    /**
-     * Writes the specified string to a stdin of a remote command.
-     *
-     * @throws Exception
-     */
-    @Throws(Exception::class)
-    private fun writeStringToRemoteCommand(s: String, cmd: String) {
-        Log.i(TAG, "Writing string to stdin of remote command: $cmd")
-        execRemoteCommand(cmd, 0)
-        remoteStdin!!.write(s.toByteArray())
-        remoteStdin!!.flush()
-        remoteStdin!!.close()
-        session!!.close()
-    }
-
-    /**
-     * Writes the specified string to a stdin of open session.
-     *
-     * @throws Exception
-     */
-    @Throws(Exception::class)
-    private fun writeStringToStdin(s: String) {
-        Log.i(TAG, "Writing string to remote stdin.")
-        remoteStdin!!.write(s.toByteArray())
-        remoteStdin!!.flush()
-    }
-
     // TODO: This doesn't work at the moment.
-    @Throws(Exception::class)
-    private fun sendSudoPassword() {
-        Log.i(TAG, "Sending sudo password.")
-        try {
-            remoteStdin?.write(
-                """
-    $password
-    
-    """.trimIndent().toByteArray()
-            )
-        } catch (e: IOException) {
-            e.printStackTrace()
-            throw Exception(
-                """${context.getString(R.string.error_ssh_could_not_send_sudo_pwd)}  
-
-${context.getString(R.string.error)}:  
-
-${bufferedInputStreamToString(remoteStderr)}"""
-            )
-        }
-    }
-
-    /**
-     * Parses the remote stdout for PORT=
-     */
-    private fun parseRemoteStdoutForPort(): Int {
-        Log.i(TAG, "Parsing remote stdout for PORT=")
-        val sought = "PORT="
-        val soughtLength = sought.length
-        var port = -1
-        try {
-            var data = 0
-            var i = 0
-            while (data != -1 && i < soughtLength) {
-                data = remoteStdout!!.read()
-                i = if (data == sought[i].code) {
-                    i + 1
-                } else {
-                    0
-                }
-            }
-            if (i == soughtLength) {
-                // Read in 5 bytes after PORT=
-                var buffer = ByteArray(5)
-                remoteStdout!!.read(buffer)
-                // Get rid of any whitespace (e.g. if the port is less than 5 digits).
-                buffer = String(buffer).replace("\\s".toRegex(), "").toByteArray()
-                port = String(buffer).toInt()
-                Log.i(TAG, "Found PORT=, set to: $port")
-            } else {
-                Log.e(TAG, "Failed to find PORT= in remote stdout.")
-                port = -1
-            }
-        } catch (e: IOException) {
-            Log.e(TAG, "Failed to read from remote stdout.")
-            e.printStackTrace()
-            port = -1
-        } catch (e: NumberFormatException) {
-            Log.e(TAG, "Failed to parse integer.")
-            e.printStackTrace()
-            port = -1
-        }
-        return port
-    }
-
-    fun bufferedInputStreamToString(remote: BufferedInputStream?): String {
-        var nRead: Int
-        val dataBuf = ByteArray(1024)
-        val bufferOs = ByteArrayOutputStream()
-        try {
-            while (remote!!.read(dataBuf, 0, dataBuf.size).also { nRead = it } != -1) {
-                bufferOs.write(dataBuf, 0, nRead)
-            }
-            val output = bufferOs.toString("UTF-8")
-            Log.d(TAG, "bufferedInputStreamToString:")
-            Log.d(TAG, output)
-            return output
-        } catch (e: IOException) {
-            Log.e(TAG, "Failed to read from remote stdout.")
-            e.printStackTrace()
-        }
-        return ""
-    }
-
     /**
      * Used for keyboard-interactive authentication.
      */

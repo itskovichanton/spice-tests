@@ -1,27 +1,18 @@
 #!/bin/bash
-
-DIR=$(dirname $0)
-pushd $DIR
+# Downloads the prebuilt SPICE and GStreamer native libraries into remoteClientLib/src/main/jniLibs.
+set -euo pipefail
+cd "$(dirname "$0")"
 
 DEPVER=17
+ARCHIVE=remote-desktop-clients-libs-${DEPVER}.tar.gz
+URL=https://github.com/iiordanov/remote-desktop-clients/releases/download/dependencies/$ARCHIVE
 
-if which wget
+if ! gzip -t "$ARCHIVE" 2>/dev/null
 then
-  wget -c https://github.com/iiordanov/remote-desktop-clients/releases/download/dependencies/remote-desktop-clients-libs-${DEPVER}.tar.gz
-else
-  curl -L https://github.com/iiordanov/remote-desktop-clients/releases/download/dependencies/remote-desktop-clients-libs-${DEPVER}.tar.gz -o remote-desktop-clients-libs-${DEPVER}.tar.gz
+  curl -fL "$URL" -o "$ARCHIVE"
 fi
 
-rm -rf remoteClientLib/jni/libs/deps/FreeRDP/
-mkdir -p remoteClientLib/jni/libs/deps/FreeRDP/
-
-tar xf remote-desktop-clients-libs-${DEPVER}.tar.gz
-
-if [ ! -d remoteClientLib/src/main/jniLibs -a -d remoteClientLib/libs/ ]
-then
-  rm -f remoteClientLib/src/main/jniLibs
-  cp -a remoteClientLib/libs/ remoteClientLib/src/main/jniLibs/
-fi
+# The archive also has FreeRDP and old jars for the other apps, which are not needed here.
+tar xzf "$ARCHIVE" remoteClientLib/src/main/jniLibs
 
 echo "Done downloading and extracting dependencies."
-popd

@@ -1,13 +1,11 @@
 package com.undatech.opaque.util;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.util.Log;
 
 import com.iiordanov.bVNC.ConnectionBean;
 import com.iiordanov.bVNC.Database;
 import com.undatech.opaque.Connection;
-import com.undatech.opaque.ConnectionSettings;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,23 +16,17 @@ import java.util.Map;
 public class ConnectionLoader {
     private static final String TAG = "ConnectionLoader";
     private final Context appContext;
-    private final boolean connectionsInSharedPrefs;
     private final Map<String, Connection> connectionsById;
     private int numConnections = 0;
 
-    public ConnectionLoader(Context appContext, boolean connectionsInSharedPrefs) {
+    public ConnectionLoader(Context appContext) {
         this.appContext = appContext;
-        this.connectionsInSharedPrefs = connectionsInSharedPrefs;
         this.connectionsById = new HashMap<>();
         loadConnectionsById();
     }
 
     public Map<String, Connection> loadConnectionsById() {
-        if (connectionsInSharedPrefs) {
-            loadFromSharedPrefs();
-        } else {
-            loadFromDatabase();
-        }
+        loadFromDatabase();
         return connectionsById;
     }
 
@@ -60,23 +52,6 @@ public class ConnectionLoader {
                 }
             }
         });
-    }
-
-    private void loadFromSharedPrefs() {
-        SharedPreferences sp = appContext.getSharedPreferences("generalSettings", Context.MODE_PRIVATE);
-        String connections = sp.getString("connections", null);
-        Log.d(TAG, "Loading connections from this list: " + connections);
-        if (connections != null && !connections.isEmpty()) {
-            String[] connectionPreferenceFiles = connections.split(" ");
-            numConnections = connectionPreferenceFiles.length;
-            for (int i = 0; i < numConnections; i++) {
-                Connection cs = new ConnectionSettings(connectionPreferenceFiles[i]);
-                cs.setRuntimeId(Integer.toString(i));
-                cs.load(appContext);
-                Log.d(TAG, "Adding label: " + cs.getLabel());
-                connectionsById.put(Integer.toString(i), cs);
-            }
-        }
     }
 
     public Map<String, Connection> getConnectionsById() {

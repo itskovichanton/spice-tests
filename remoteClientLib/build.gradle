@@ -48,14 +48,6 @@ android {
         }
     }
     namespace 'com.undatech.remoteClientLib'
-    /*
-    externalNativeBuild {
-        ndkBuild {
-            path file('jni/Application.mk')
-            path file('jni/Android.mk')
-        }
-    }
-    */
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
@@ -67,11 +59,8 @@ tasks.all { task ->
     }
 }
 dependencies {
-    implementation project(':remoteClientLib:jni:libs:deps:FreeRDP:client:Android:Studio:freeRDPCore')
     api 'com.android.support:multidex:1.0.3'
     implementation group: 'androidx.appcompat', name: 'appcompat', version: '1.7.1'
-    implementation 'org.apache.httpcomponents:httpcore:4.4.10'
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
-    implementation group: 'commons-validator', name: 'commons-validator', version: '1.7'
 }
 

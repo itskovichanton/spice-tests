@@ -73,7 +73,7 @@ public final class ShortcutHelper {
     private static ShortcutInfoCompat buildShortcut(Context context, Connection connection) {
         return new ShortcutInfoCompat.Builder(context, connection.getId())
                 .setShortLabel(shortLabel(connection))
-                .setIcon(getIcon(context))
+                .setIcon(IconCompat.createWithResource(context, R.drawable.icon_aspice))
                 .setIntent(buildLaunchIntent(context, connection.getId()))
                 .build();
     }
@@ -83,7 +83,7 @@ public final class ShortcutHelper {
         Intent launchIntent = new Intent(context, RemoteCanvasActivity.class);
         Uri.Builder builder = new Uri.Builder();
         builder.authority(Utils.getConnectionString(context) + ":" + connectionId);
-        builder.scheme(Utils.getConnectionScheme(context));
+        builder.scheme("spice");
         launchIntent.setData(builder.build());
         launchIntent.setAction(Intent.ACTION_VIEW);
         return launchIntent;
@@ -98,13 +98,4 @@ public final class ShortcutHelper {
         return connection.getAddress() + ":" + connection.getPort();
     }
 
-    private static IconCompat getIcon(Context context) {
-        int resId = R.drawable.icon_bvnc;
-        if (Utils.isRdp(context)) {
-            resId = R.drawable.icon_ardp;
-        } else if (Utils.isSpice(context)) {
-            resId = R.drawable.icon_aspice;
-        }
-        return IconCompat.createWithResource(context, resId);
-    }
 }

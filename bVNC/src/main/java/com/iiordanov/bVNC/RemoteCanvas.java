@@ -24,7 +24,7 @@
  */
 
 //
-// RemoteCanvas is a subclass of android.view.SurfaceView which draws a VNC
+// RemoteCanvas is a subclass of android.view.SurfaceView which draws a SPICE
 // desktop on it.
 //
 
@@ -34,7 +34,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Color;
 import android.graphics.RectF;
 import android.os.Handler;
 import android.provider.Settings;
@@ -49,7 +48,6 @@ import android.view.inputmethod.InputConnection;
 import androidx.appcompat.widget.AppCompatImageView;
 
 import com.google.android.material.snackbar.Snackbar;
-import com.iiordanov.android.bc.BCFactory;
 import com.iiordanov.bVNC.input.TouchInputHandlerTouchpad;
 import com.undatech.opaque.AbstractDrawableData;
 import com.undatech.opaque.Connection;
@@ -69,13 +67,13 @@ public class RemoteCanvas extends AppCompatImageView implements Viewable {
 
     // Connection parameters
     public Connection connection;
-    // VNC protocol connection
+    // SPICE protocol connection
     public AbstractDrawableData myDrawable;
     // Progress dialog shown at connection time.
     public Runnable setModes;
 
     /**
-     * Handler for the dialogs that display the x509/RDP/SSH key signatures to the user.
+     * Handler for the dialogs that display the SSH key signatures to the user.
      * Also shows the dialogs which show various connection failures.
      */
     public Handler handler;
@@ -83,7 +81,6 @@ public class RemoteCanvas extends AppCompatImageView implements Viewable {
     // The remote pointer and keyboard
     RemotePointer pointer;
     boolean useFull = false;
-    boolean compact = false;
 
     /*
      * Position of the top left portion of the <i>visible</i> part of the screen, in
@@ -109,25 +106,6 @@ public class RemoteCanvas extends AppCompatImageView implements Viewable {
     int displayHeight;
     float displayDensity;
 
-    /*
-     * This flag indicates whether this is the VNC client.
-     */
-    boolean isVnc;
-
-    /*
-     * This flag indicates whether this is the RDP client.
-     */
-    boolean isRdp;
-
-    /*
-     * This flag indicates whether this is the SPICE client.
-     */
-    boolean isSpice;
-
-    /*
-     * This flag indicates whether this is the Opaque client.
-     */
-    boolean isOpaque;
     long lastDraw;
     boolean userPanned = false;
 
@@ -178,11 +156,6 @@ public class RemoteCanvas extends AppCompatImageView implements Viewable {
      */
     public RemoteCanvas(final Context context, AttributeSet attrs) {
         super(context, attrs);
-
-        isVnc = Utils.isVnc(getContext());
-        isRdp = Utils.isRdp(getContext());
-        isSpice = Utils.isSpice(getContext());
-        isOpaque = Utils.isOpaque(getContext());
 
         final Display display = ((Activity) context).getWindow().getWindowManager().getDefaultDisplay();
         displayWidth = display.getWidth();
@@ -298,21 +271,8 @@ public class RemoteCanvas extends AppCompatImageView implements Viewable {
     public void reallocateDrawable(int dx, int dy) {
         Log.i(TAG, "Desktop size is " + dx + " x " + dy);
 
-        int fbSize = dx * dy;
-
-        // Internal bitmap data
-        int capacity = BCFactory.getInstance().getBCActivityManager().getMemoryClass(Utils.getActivityManager(getContext()));
-
-        if (connection.getForceFull() == BitmapImplHint.AUTO) {
-            if (fbSize * CompactBitmapData.CAPACITY_MULTIPLIER <= capacity * 1024 * 1024) {
-                useFull = true;
-                compact = true;
-            } else {
-                useFull = true;
-            }
-        } else {
-            useFull = (connection.getForceFull() == BitmapImplHint.FULL);
-        }
+        useFull = connection.getForceFull() == BitmapImplHint.AUTO ||
+                connection.getForceFull() == BitmapImplHint.FULL;
 
         if (!reallocateMyDrawable(dx, dy)) {
             return;
@@ -340,33 +300,15 @@ public class RemoteCanvas extends AppCompatImageView implements Viewable {
      */
     private boolean reallocateMyDrawable(int dx, int dy) {
         synchronized (this) {
-            if (!isVnc) {
-                try {
-                    Log.i(TAG, "Using UltraCompactBufferBitmapData.");
-                    myDrawable = new UltraCompactBitmapData(dx, dy, this, isSpice | isOpaque);
-                } catch (Throwable e) {
-                    Log.e(TAG, "Could not allocate UltraCompactBitmapData; reporting out of memory.", e);
-                    myDrawable = null;
-                    handler.sendEmptyMessage(
-                            RemoteClientLibConstants.SPICE_OUT_OF_MEMORY_IF_MAINTAINING_CONNECTION);
-                    return false;
-                }
-            } else {
-                try {
-                    if (!compact) {
-                        Log.i(TAG, "Using FullBufferBitmapData.");
-                        myDrawable = new FullBufferBitmapData(dx, dy, this);
-                    } else {
-                        Log.i(TAG, "Using CompactBufferBitmapData.");
-                        myDrawable = new CompactBitmapData(dx, dy, this, isSpice | isOpaque);
-                    }
-                } catch (Throwable e) { // If despite our efforts we fail to allocate memory, use CompactBitmapData.
-                    Log.e(TAG, "Could not allocate drawable, attempting to use CompactBitmapData.");
-                    if (myDrawable != null) {
-                        myDrawable.dispose();
-                    }
-                    myDrawable = new CompactBitmapData(dx, dy, this, isSpice | isOpaque);
-                }
+            try {
+                Log.i(TAG, "Using UltraCompactBufferBitmapData.");
+                myDrawable = new UltraCompactBitmapData(dx, dy, this, true);
+            } catch (Throwable e) {
+                Log.e(TAG, "Could not allocate UltraCompactBitmapData; reporting out of memory.", e);
+                myDrawable = null;
+                handler.sendEmptyMessage(
+                        RemoteClientLibConstants.SPICE_OUT_OF_MEMORY_IF_MAINTAINING_CONNECTION);
+                return false;
             }
         }
         return true;
@@ -376,12 +318,7 @@ public class RemoteCanvas extends AppCompatImageView implements Viewable {
      * Determines if the app should show a local cursor or not
      */
     private boolean needsLocalCursor() {
-        boolean isRdpSpiceOrOpaque = isRdp || isSpice || isOpaque;
-        boolean localCursorNotForceDisabled =
-                connection.getUseLocalCursor() != Constants.CURSOR_FORCE_DISABLE;
-        boolean localCursorForceEnabled =
-                connection.getUseLocalCursor() == Constants.CURSOR_FORCE_LOCAL;
-        return (isRdpSpiceOrOpaque && localCursorNotForceDisabled) || localCursorForceEnabled;
+        return connection.getUseLocalCursor() != Constants.CURSOR_FORCE_DISABLE;
     }
 
     @Override

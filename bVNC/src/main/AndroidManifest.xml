@@ -16,7 +16,6 @@
         android:name="android.hardware.microphone"
         android:required="false" />
 
-    <uses-sdk tools:overrideLibrary="com.github.luben.zstd" />
 
     <supports-screens
         android:anyDensity="true"

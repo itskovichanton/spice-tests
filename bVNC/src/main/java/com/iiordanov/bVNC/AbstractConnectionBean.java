@@ -10,7 +10,6 @@ package com.iiordanov.bVNC;
 import static com.undatech.opaque.RemoteClientLibConstants.GET_FILE_TIMEOUT;
 import static com.undatech.opaque.RemoteClientLibConstants.MAX_CONFIG_FILE_SIZE_BYTES;
 
-import android.annotation.SuppressLint;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -22,7 +21,6 @@ import com.iiordanov.bVNC.protocol.GettingConnectionSettingsException;
 import com.iiordanov.util.RbiUri;
 import com.iiordanov.util.UriIntentParser;
 import com.undatech.opaque.Connection;
-import com.undatech.opaque.ConnectionSettings;
 import com.undatech.opaque.RemoteClientLibConstants;
 import com.undatech.opaque.util.FileUtils;
 import com.undatech.remoteClientUi.R;
@@ -1260,22 +1258,18 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
         this.gen_desktopScalePercentage = desktopScalePercentage;
     }
 
-    @Override
     public int getRdpSecurity() {
         return gen_rdpSecurity;
     }
 
-    @Override
     public void setRdpSecurity(int rdpSecurity) {
         this.gen_rdpSecurity = rdpSecurity;
     }
 
-    @Override
     public boolean getEnableGlyphCache() {
         return gen_enableGlyphCache;
     }
 
-    @Override
     public void setEnableGlyphCache(boolean enableGlyphCache) {
         this.gen_enableGlyphCache = enableGlyphCache;
     }
@@ -2119,7 +2113,7 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
     public static String retrieveConfigFileFromIntent(Intent i, String filesDir, Context context, Object waitOn) throws GettingConnectionSettingsException {
         final Uri data = i.getData();
         String configFileName = null;
-        final String tempConfigFile = filesDir + "/tempfile." + Utils.getFileExtension(context);
+        final String tempConfigFile = filesDir + "/tempfile.vv";
         final int[] msgId = {R.string.error_failed_to_obtain_file};
 
         Log.d(TAG, "Got intent: " + i);
@@ -2214,72 +2208,43 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
 
     /**
      * Factory for a new persistent connection seeded from the default-settings
-     * template. Used by the bVNC-family ADD-new flow ({@code MainConfiguration})
-     * and by URI-intent matches in {@link com.iiordanov.util.UriIntentParser}
-     * when no existing connection is found — URIs are symlink-like and create
-     * saveable entries. For single-launch config files use
-     * {@link #newForFileRun(Context)} instead. The Opaque ADD-new flow goes
-     * through {@code ConnectionSetupActivity} directly, so the Opaque branch
-     * here is unreachable in live code and throws.
+     * template. Used by the ADD-new flow ({@code MainConfiguration}) and by
+     * URI-intent matches in {@link com.iiordanov.util.UriIntentParser} when no
+     * existing connection is found — URIs are symlink-like and create saveable
+     * entries. For single-launch config files use
+     * {@link #newForFileRun(Context, String)} instead.
      */
     public static Connection newForUser(Context context) {
-        if (Utils.isOpaque(context)) {
-            throw new UnsupportedOperationException(
-                    "Opaque persistent connections must be created via "
-                            + "ConnectionSetupActivity. For Opaque file-launch "
-                            + "use newForFileRun.");
-        }
         return ConnectionBean.newConnectionFromDefaultTemplate(context);
     }
 
     /**
-     * Factory for a connection that runs a single .vv / .rdp / .vnc config file
+     * Factory for a connection that runs a single .vv config file
      * launch. The returned object is marked ephemeral: save() and
      * saveAndWriteRecent() are no-ops, so the session never writes to the
-     * connections DB / MostRecentBean (bVNC family) or to the Opaque
-     * connections list. Intended for starting the apps via config files which
+     * connections DB / MostRecentBean. Intended for starting the apps via config files which
      * may contain transient per-download config-file data, regenerated on each
      * download. Saving a connection profile for such files could be confusing
      * and lead to unoperable connection profiles.
      * <p>
-     * URI intents (vnc://, rdp://, spice://) are NOT file launches and must
+     * URI intents (spice://) are NOT file launches and must
      * keep using {@link #newForUser(Context)}.
      */
     public static Connection newForFileRun(Context context, String configFileName) {
-        return Utils.isOpaque(context)
-                ? ConnectionSettings.newEphemeralFromDefaultTemplate(context, configFileName)
-                : ConnectionBean.newEphemeralFromDefaultTemplate(context, configFileName);
+        return ConnectionBean.newEphemeralFromDefaultTemplate(context, configFileName);
     }
 
     public static Connection getRemoteConnectionSettings(Intent i, Context context, boolean masterPasswordEnabled) throws GettingConnectionSettingsException {
         String configFileName = retrieveConfigFileFromIntent(i, context.getFilesDir().toString(), context, context);
-        if (Utils.isOpaque(context)) {
-            return getOpaqueConnection(i, context, configFileName);
-        }
         if (configFileName != null && Utils.isFree(context)) {
-            if (Utils.isSpice(context)) {
-                throw new GettingConnectionSettingsException(R.string.pro_feature_spice);
-            }
-            if (Utils.isRdp(context)) {
-                throw new GettingConnectionSettingsException(R.string.pro_feature_rdp);
-            }
-            throw new GettingConnectionSettingsException(R.string.pro_feature_generic);
+            throw new GettingConnectionSettingsException(R.string.pro_feature_spice);
         }
         return getConnection(i, context, configFileName, masterPasswordEnabled);
     }
 
-    @SuppressLint("SourceLockedOrientationActivity")
-    private static Connection getOpaqueConnection(Intent i, Context context, String configFileName) {
-        if (configFileName == null) {
-            Log.d(TAG, "Initializing session from connection settings.");
-            return (ConnectionSettings) i.getSerializableExtra(Constants.opaqueConnectionSettingsClassPath);
-        }
-        return newForFileRun(context, configFileName);
-    }
-
     private static Connection getConnection(Intent i, Context context, String configFileName, boolean masterPasswordEnabled) throws GettingConnectionSettingsException {
         Uri data = i.getData();
-        if (Utils.isSpice(context) && RbiUri.isRbiUri(data)) {
+        if (RbiUri.isRbiUri(data)) {
             Log.i(TAG, "getConnection - rbi link, saving and launching its connection");
             if (masterPasswordEnabled) {
                 throw new GettingConnectionSettingsException(R.string.master_password_error_intents_not_supported);
@@ -2301,7 +2266,7 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
     private static boolean isSupportedScheme(Uri data) {
         if (data == null) return false;
         String s = data.getScheme();
-        return "rdp".equals(s) || "spice".equals(s) || "vnc".equals(s);
+        return "spice".equals(s);
     }
 
     private static Connection handleSupportedUri(Uri data, Context context, boolean masterPasswordEnabled) throws GettingConnectionSettingsException {

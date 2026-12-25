@@ -39,11 +39,6 @@ public abstract class RfbConnectable implements DrawableReallocatedListener {
     protected boolean receivedFirstGraphicsFrame = false;
     protected boolean isRemoteToLocalClipboardIntegrationEnabled;
 
-    // Controls the user prompt when the server offers an encryption upgrade, but the client
-    // does not have it enabled.
-    private boolean encryptionUpgradeDeclined = false;
-    private boolean setEncryptionUpgradeDecisionMade = false;
-
     public RfbConnectable(boolean debugLogging, Handler handler, boolean isRemoteToLocalClipboardIntegrationEnabled) {
         this.handler = handler;
         this.debugLogging = debugLogging;
@@ -76,15 +71,9 @@ public abstract class RfbConnectable implements DrawableReallocatedListener {
 
     public abstract boolean isInNormalProtocol();
 
-    public abstract String getEncoding();
-
     public abstract void writePointerEvent(int x, int y, int metaState, int pointerMask, boolean relative);
 
     public abstract void writeKeyEvent(int key, int metaState, boolean down);
-
-    public abstract void writeSetPixelFormat(int bitsPerPixel, int depth, boolean bigEndian,
-                                             boolean trueColour, int redMax, int greenMax, int blueMax,
-                                             int redShift, int greenShift, int blueShift, boolean fGreyScale);
 
     public abstract void writeFramebufferUpdateRequest(int x, int y, int w, int h, boolean b);
 
@@ -92,10 +81,6 @@ public abstract class RfbConnectable implements DrawableReallocatedListener {
      * Close the current connection through the connectable
      */
     public abstract void close();
-
-    public abstract boolean isCertificateAccepted();
-
-    public abstract void setCertificateAccepted(boolean certificateAccepted);
 
     protected void remoteClipboardChanged(String data) {
         if (!isRemoteToLocalClipboardIntegrationEnabled) {
@@ -121,31 +106,4 @@ public abstract class RfbConnectable implements DrawableReallocatedListener {
         Log.d(TAG, "Stub setBitmapData called");
     }
 
-    /**
-     * Called by the UI thread when the user decides whether to proceed
-     * without encryption upgrade.
-     *
-     * @param declined true if user chose "connect anyway" (without encryption upgrade),
-     *                 false if user cancelled
-     */
-    public synchronized void setEncryptionUpgradeDeclined(boolean declined) {
-        this.encryptionUpgradeDeclined = declined;
-        this.setEncryptionUpgradeDecisionMade = true;
-        notifyAll();
-    }
-
-    /**
-     * Blocks the calling (protocol) thread until the user decides whether to
-     * proceed without encryption upgrade. Returns true if the user chose to proceed.
-     */
-    protected synchronized boolean waitForEncryptionUpgradeDecision() {
-        while (!setEncryptionUpgradeDecisionMade) {
-            try {
-                wait();
-            } catch (InterruptedException e) {
-                Log.e(TAG, "Interrupted while waiting for encryption decision", e);
-            }
-        }
-        return encryptionUpgradeDeclined;
-    }
 }

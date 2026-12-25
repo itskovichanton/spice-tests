@@ -19,7 +19,7 @@
  */
 
 //
-// CanvasView is the Activity for showing VNC Desktop.
+// CanvasView is the Activity for showing the remote desktop.
 //
 package com.iiordanov.bVNC;
 
@@ -39,7 +39,6 @@ import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -58,7 +57,6 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ImageButton;
@@ -95,17 +93,15 @@ import com.iiordanov.bVNC.input.TouchInputHandlerTouchpad;
 import com.iiordanov.bVNC.input.TouchInputDelegate;
 import com.iiordanov.bVNC.protocol.GettingConnectionSettingsException;
 import com.iiordanov.bVNC.protocol.RemoteConnection;
-import com.iiordanov.bVNC.protocol.RemoteConnectionFactory;
+import com.iiordanov.bVNC.protocol.RemoteSpiceConnection;
 import com.iiordanov.util.RbiUri;
 import com.iiordanov.util.SamsungDexUtils;
 import com.undatech.opaque.Connection;
 import com.undatech.opaque.RemoteClientLibConstants;
-import com.undatech.opaque.dialogs.SelectTextElementFragment;
 import com.undatech.opaque.util.GeneralUtils;
 import com.undatech.opaque.util.OnTouchViewMover;
 import com.undatech.opaque.util.RemoteToolbar;
 import com.undatech.remoteClientUi.R;
-
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -115,7 +111,7 @@ import java.util.TimerTask;
 
 @SuppressLint("ClickableViewAccessibility")
 public class RemoteCanvasActivity extends AppCompatActivity implements
-        SelectTextElementFragment.OnFragmentDismissedListener, TouchInputDelegate {
+        TouchInputDelegate {
 
     public static final int[] inputModeIds = {R.id.itemInputTouchpad,
             R.id.itemInputTouchPanZoomMouse,
@@ -369,7 +365,7 @@ public class RemoteCanvasActivity extends AppCompatActivity implements
             Utils.showFatalErrorMessage(this, e.getErrorString(getResources()));
             return;
         }
-        remoteConnection = new RemoteConnectionFactory(this, connection, canvas, hideKeyboardAndExtraKeys).build();
+        remoteConnection = new RemoteSpiceConnection(this, connection, canvas, hideKeyboardAndExtraKeys);
 
         if (connection != null && connection.isReadyForConnection()) {
             handler = new RemoteCanvasHandler(this, canvas, remoteConnection, connection, setModes);
@@ -401,15 +397,11 @@ public class RemoteCanvasActivity extends AppCompatActivity implements
     }
 
     private void setApplicationSpecificSettings() {
-        if (Utils.isOpaque(this)) {
-            setVolumeControlStream(AudioManager.STREAM_MUSIC);
-        } else {
-            if (Utils.querySharedPreferenceBoolean(this, Constants.keepScreenOnTag))
-                getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Utils.querySharedPreferenceBoolean(this, Constants.keepScreenOnTag))
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-            if (Utils.querySharedPreferenceBoolean(this, Constants.forceLandscapeTag))
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-        }
+        if (Utils.querySharedPreferenceBoolean(this, Constants.forceLandscapeTag))
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
     }
 
     private void showConnectionScreenOrExitIfNotReadyForConnecting(Connection connection) {
@@ -421,13 +413,7 @@ public class RemoteCanvasActivity extends AppCompatActivity implements
             } else {
                 Log.i(TAG, "Insufficient information to connect, showing connection dialog.");
                 // launch appropriate activity
-                Class<?> cls = bVNC.class;
-                if (Utils.isRdp(this)) {
-                    cls = aRDP.class;
-                } else if (Utils.isSpice(this)) {
-                    cls = aSPICE.class;
-                }
-                Intent Intent = new Intent(this, cls);
+                Intent Intent = new Intent(this, aSPICE.class);
                 startActivity(Intent);
             }
             Utils.justFinish(this);
@@ -878,12 +864,6 @@ public class RemoteCanvasActivity extends AppCompatActivity implements
         setInputHandler(getInputHandlerByName(connection.getInputMode()));
         AbstractScaling.getByScaleType(connection.getScaleMode()).setScaleTypeForActivity(this);
         initializeExtraKeysView();
-        try {
-            COLORMODEL cm = COLORMODEL.valueOf(connection.getColorModel());
-            remoteConnection.setColorModel(cm);
-        } catch (NullPointerException | IllegalArgumentException e) {
-            Log.w(TAG, "Could not set color model");
-        }
         canvas.setFocusableInTouchMode(true);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             canvas.setFocusedByDefault(true);
@@ -1009,7 +989,6 @@ public class RemoteCanvasActivity extends AppCompatActivity implements
     public boolean onPrepareOptionsMenu(Menu menu) {
         // Make sure extra keys stow item is gone if extra keys are disabled and vice versa.
         setKeyStowDrawableAndVisibility(menu.findItem(R.id.extraKeysToggle));
-        menu.findItem(R.id.itemColorMode).setVisible(remoteConnection.canUpdateColorModelConnected());
         return true;
     }
 
@@ -1189,9 +1168,6 @@ public class RemoteCanvasActivity extends AppCompatActivity implements
         } else if (itemId == R.id.itemSpecialKeys) {
             showDialog(R.layout.metakey);
             return true;
-        } else if (itemId == R.id.itemColorMode) {
-            selectColorModel();
-            return true;
             // Following sets one of the scaling options
         } else if (itemId == R.id.itemZoomable || itemId == R.id.itemOneToOne || itemId == R.id.itemFitToScreen) {
             AbstractScaling.getById(item.getItemId()).setScaleTypeForActivity(this);
@@ -1363,40 +1339,6 @@ public class RemoteCanvasActivity extends AppCompatActivity implements
         return consumed;
     }
 
-    private void selectColorModel() {
-        final Dialog dialog = new Dialog(this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        ListView list = getColorsListView(dialog);
-        dialog.setContentView(list);
-        dialog.show();
-    }
-
-    @NonNull
-    private ListView getColorsListView(Dialog dialog) {
-        String[] choices = new String[COLORMODEL.values().length];
-        int currentSelection = -1;
-        for (int i = 0; i < choices.length; i++) {
-            COLORMODEL cm = COLORMODEL.values()[i];
-            choices[i] = cm.toString();
-            if (remoteConnection.isColorModel(cm))
-                currentSelection = i;
-        }
-        ListView list = new ListView(this);
-        list.setAdapter(new ArrayAdapter<>(this,
-                android.R.layout.simple_list_item_checked, choices));
-        list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
-        list.setItemChecked(currentSelection, true);
-        list.setOnItemClickListener((arg0, arg1, arg2, arg3) -> {
-            dialog.dismiss();
-            COLORMODEL cm = COLORMODEL.values()[arg2];
-            remoteConnection.setColorModel(cm);
-            connection.setColorModel(cm.nameString());
-            connection.save(RemoteCanvasActivity.this);
-            Utils.showMessage(canvas, getString(R.string.info_update_color_model_to) + cm, Snackbar.LENGTH_LONG);
-        });
-        return list;
-    }
-
     public void showActionBar() {
         handler.removeCallbacks(actionBarShower);
         handler.postAtTime(actionBarShower, SystemClock.uptimeMillis() + 50);
@@ -1409,17 +1351,6 @@ public class RemoteCanvasActivity extends AppCompatActivity implements
         handler.postAtTime(keyboardIconShower, SystemClock.uptimeMillis() + 50);
         handler.removeCallbacks(actionBarHider);
         handler.postAtTime(actionBarHider, SystemClock.uptimeMillis() + hideToolbarDelay);
-    }
-
-    @Override
-    public void onTextSelected(String selectedString) {
-        Log.i(TAG, "onTextSelected called with selectedString: " + selectedString);
-        remoteConnection.pd.show();
-        connection.setVmname(remoteConnection.vmNameToId.get(selectedString));
-        connection.save(this);
-        synchronized (remoteConnection.getRfbConn()) {
-            remoteConnection.getRfbConn().notify();
-        }
     }
 
     public void toggleKeyboard(MenuItem menuItem) {

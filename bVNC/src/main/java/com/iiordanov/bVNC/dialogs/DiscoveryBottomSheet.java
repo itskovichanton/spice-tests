@@ -19,6 +19,7 @@
 
 package com.iiordanov.bVNC.dialogs;
 
+import com.iiordanov.bVNC.Constants;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -43,7 +44,7 @@ import com.undatech.remoteClientUi.R;
  * Bottom sheet that discovers remote desktop servers on the local network and lets the user
  * select one to pre-fill the connection setup form, or proceed to manual entry.
  * <p>
- * mDNS (Bonjour) starts automatically for protocols that support it (VNC, RDP, SPICE).
+ * mDNS (Bonjour) starts automatically.
  * TCP port scanning is initiated manually by the user via the "Scan network" button.
  */
 public class DiscoveryBottomSheet extends BottomSheetDialogFragment {
@@ -168,7 +169,7 @@ public class DiscoveryBottomSheet extends BottomSheetDialogFragment {
         scanningStatus.setText(R.string.discovery_scanning);
         if (portScanDiscovery != null) portScanDiscovery.stop();
         portScanDiscovery = new PortScanDiscovery();
-        portScanDiscovery.start(NetworkDiscovery.portsForApp(requireContext()),
+        portScanDiscovery.start(Constants.PORT_SCAN_SPICE,
                 new PortScanDiscovery.Listener() {
                     @Override
                     public void onServerFound(NetworkDiscovery.DiscoveredServer server) {
