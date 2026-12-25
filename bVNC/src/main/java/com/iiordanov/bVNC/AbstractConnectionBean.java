@@ -19,6 +19,7 @@ import android.os.Bundle;
 import android.util.Log;
 
 import com.iiordanov.bVNC.protocol.GettingConnectionSettingsException;
+import com.iiordanov.util.RbiUri;
 import com.iiordanov.util.UriIntentParser;
 import com.undatech.opaque.Connection;
 import com.undatech.opaque.ConnectionSettings;
@@ -2104,7 +2105,8 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
         Log.d(TAG, "Got intent: " + i);
 
         if (data != null) {
-            Log.d(TAG, "Got data: " + data);
+            // The rest of the URI may contain passwords.
+            Log.d(TAG, "Got data with scheme: " + data.getScheme());
             final String dataString = data.toString();
             if (dataString.startsWith("http")) {
                 configFileName = downloadFile(waitOn, tempConfigFile, data, msgId, dataString);
@@ -2257,6 +2259,13 @@ public abstract class AbstractConnectionBean extends com.antlersoft.android.dbim
 
     private static Connection getConnection(Intent i, Context context, String configFileName, boolean masterPasswordEnabled) throws GettingConnectionSettingsException {
         Uri data = i.getData();
+        if (Utils.isSpice(context) && RbiUri.isRbiUri(data)) {
+            Log.i(TAG, "getConnection - rbi link, saving and launching its connection");
+            if (masterPasswordEnabled) {
+                throw new GettingConnectionSettingsException(R.string.master_password_error_intents_not_supported);
+            }
+            return RbiUri.saveConnection(data, context);
+        }
         if (isSupportedScheme(data)) {
             Log.i(TAG, "getConnection - supported scheme, trying to handle supported URI");
             return handleSupportedUri(data, context, masterPasswordEnabled);

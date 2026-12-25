@@ -76,6 +76,16 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
+                <data
+                    android:host="open"
+                    android:scheme="rbi" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
                 <data android:scheme="intent" />
                 <data android:mimeType="application/vnd.spice" />
             </intent-filter>
@@ -125,5 +135,12 @@
                 <data android:pathPattern=".*\\.vv" />
             </intent-filter>
         </activity>
+        <activity
+            android:name="com.iiordanov.bVNC.RestartActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:process=":restart"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
     </application>
 </manifest> 

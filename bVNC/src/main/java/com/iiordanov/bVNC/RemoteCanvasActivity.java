@@ -96,6 +96,7 @@ import com.iiordanov.bVNC.input.TouchInputDelegate;
 import com.iiordanov.bVNC.protocol.GettingConnectionSettingsException;
 import com.iiordanov.bVNC.protocol.RemoteConnection;
 import com.iiordanov.bVNC.protocol.RemoteConnectionFactory;
+import com.iiordanov.util.RbiUri;
 import com.iiordanov.util.SamsungDexUtils;
 import com.undatech.opaque.Connection;
 import com.undatech.opaque.RemoteClientLibConstants;
@@ -122,6 +123,8 @@ public class RemoteCanvasActivity extends AppCompatActivity implements
             R.id.itemInputSingleHanded};
     public static final Map<Integer, String> inputModeMap;
     private final static String TAG = "RemoteCanvasActivity";
+    // Whether this process has already run a session.
+    private static boolean sessionStarted = false;
     private static final int[] scalingModeIds = {R.id.itemZoomable, R.id.itemFitToScreen,
             R.id.itemOneToOne};
 
@@ -354,10 +357,16 @@ public class RemoteCanvasActivity extends AppCompatActivity implements
 
         setApplicationSpecificSettings();
 
+        if (sessionStarted && RbiUri.isRbiUri(getIntent().getData())) {
+            Log.i(TAG, "OnCreate - opening an rbi link in a new process");
+            RestartActivity.openInNewProcess(this, getIntent());
+            return;
+        }
+
         try {
             connection = AbstractConnectionBean.getRemoteConnectionSettings(getIntent(), this, isMasterPasswordEnabled());
         } catch (GettingConnectionSettingsException e) {
-            Utils.showFatalErrorMessage(this, getResources().getString(e.getErrorStringId()));
+            Utils.showFatalErrorMessage(this, e.getErrorString(getResources()));
             return;
         }
         remoteConnection = new RemoteConnectionFactory(this, connection, canvas, hideKeyboardAndExtraKeys).build();
@@ -365,6 +374,7 @@ public class RemoteCanvasActivity extends AppCompatActivity implements
         if (connection != null && connection.isReadyForConnection()) {
             handler = new RemoteCanvasHandler(this, canvas, remoteConnection, connection, setModes);
             Log.d(TAG, "OnCreate - initializing session with a REINIT_SESSION message");
+            sessionStarted = true;
             handler.sendEmptyMessage(RemoteClientLibConstants.REINIT_SESSION);
             continueConnecting();
         } else {
@@ -372,6 +382,22 @@ public class RemoteCanvasActivity extends AppCompatActivity implements
         }
 
         Log.d(TAG, "OnCreate complete");
+    }
+
+    /**
+     * This activity is singleInstance, so a link opened during a session arrives here.
+     * End the current session and start over with the connection from the link.
+     */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (RbiUri.isRbiUri(intent.getData())) {
+            Log.i(TAG, "onNewIntent: restarting with an rbi link");
+            if (remoteConnection != null) {
+                remoteConnection.closeConnection();
+            }
+            RestartActivity.openInNewProcess(this, intent);
+        }
     }
 
     private void setApplicationSpecificSettings() {

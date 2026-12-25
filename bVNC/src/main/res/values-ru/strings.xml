@@ -966,4 +966,7 @@
     <string name="connection_add_shortcut">Добавить на главный экран</string>
     <string name="shortcut_not_supported">Этот лаунчер не поддерживает закрепление ярлыков.</string>
     <string name="no_browser_available">Веб-браузер недоступен. Для открытия этой ссылки требуется браузер.</string>
+    <string name="error_rbi_uri_unsupported_action">Эта ссылка rbi:// не поддерживается. Ссылка должна начинаться с rbi://open?</string>
+    <string name="error_rbi_uri_missing_parameter">В ссылке rbi:// не хватает обязательного параметра: %1$s</string>
+    <string name="error_rbi_uri_invalid_parameter">В ссылке rbi:// неверное значение параметра: %1$s</string>
 </resources>
