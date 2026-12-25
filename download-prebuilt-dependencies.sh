@@ -9,7 +9,7 @@ URL=https://github.com/iiordanov/remote-desktop-clients/releases/download/depend
 
 if ! gzip -t "$ARCHIVE" 2>/dev/null
 then
-  curl -fL "$URL" -o "$ARCHIVE"
+  curl -fL --retry 3 --progress-bar "$URL" -o "$ARCHIVE"
 fi
 
 # The archive also has FreeRDP and old jars for the other apps, which are not needed here.
